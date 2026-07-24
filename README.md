@@ -74,7 +74,7 @@ CW Studio is built around that reality.
 
 ### Windows installer (recommended)
 
-Download **`CWStudio-1.0.1-x64.msi`** from the
+Download **`CWStudio-1.0.2-x64.msi`** from the
 [latest release](https://github.com/requirementXYZ/CWStudio/releases) and run it.
 Everything is self-contained — no Python or other prerequisites.
 
@@ -96,11 +96,11 @@ Everything is self-contained — no Python or other prerequisites.
 > published here:
 >
 > ```powershell
-> Get-FileHash CWStudio-1.0.1-x64.msi -Algorithm SHA256
+> Get-FileHash CWStudio-1.0.2-x64.msi -Algorithm SHA256
 > ```
 >
-> Expected SHA-256 for 1.0.1:
-> `1bb34cefb71fefb23aa5dc4dae9503f993e5342085043d24d603ef7b3ed20d9e`
+> Expected SHA-256 for 1.0.2:
+> `e2b1fc305f3b4d38da4d858df45e30de71589f44560ed6968d12cfbcd9745c31`
 >
 > If you would rather run nothing unsigned at all, use
 > [Running from source](#running-from-source) below instead.
@@ -218,7 +218,7 @@ Requires [PyInstaller](https://pyinstaller.org/) and
 powershell -ExecutionPolicy Bypass -File installer/build.ps1
 ```
 
-This produces `build_out/CWStudio-1.0.1-x64.msi`.
+This produces `build_out/CWStudio-1.0.2-x64.msi`.
 
 ## Requirements
 
