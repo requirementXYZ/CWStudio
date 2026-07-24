@@ -81,6 +81,7 @@
   <button class="both" id="btnBoth" title="Opens the Decoder and the Keyer side by side, half the screen each">
     <span class="d">●─</span> Open both — station mode <span class="k">─●</span>
   </button>
+  <div id="bothNote" style="display:none;color:var(--text-dim);font-size:13px">opening both…</div>
 
   <div id="closedNote" style="display:none;color:var(--text-dim);font-size:13.5px">
     Tools opened — you can close this window.
@@ -107,18 +108,27 @@
     }, 350);
   }
 
-  // Station mode: open both, then ask the local service to snap them to
-  // each half of the screen. Browsers ignore placement hints once a browser
-  // process exists, so the tiling is done at the window-manager level.
-  document.getElementById('btnBoth').addEventListener('click', () => {
-    window.open('/rx.html', 'cwstudio-rx', 'popup=yes,width=900,height=800');
-    window.open('/tx.html', 'cwstudio-tx', 'popup=yes,width=900,height=800');
-    fetch('/tile', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: '{}',
-    }).catch(() => {});
-    finishLaunch();
+  // Station mode. The local service opens and tiles both windows: a page may
+  // only open one window per click, so asking for two here would get the
+  // second blocked by the popup blocker.
+  document.getElementById('btnBoth').addEventListener('click', async () => {
+    document.getElementById('bothNote').style.display = '';
+    let ok = false;
+    try {
+      const r = await fetch('/open', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targets: ['/rx.html', '/tx.html'] }),
+      });
+      ok = (await r.json()).ok;
+    } catch { /* service unreachable — fall through */ }
+    if (ok) {
+      finishLaunch();
+    } else {
+      // fallback: one new window plus this one, so both still appear
+      window.open('/tx.html', 'cwstudio-tx');
+      location.href = '/rx.html';
+    }
   });
 
   // single tiles: open the tool, then close this menu

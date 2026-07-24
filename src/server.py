@@ -24,9 +24,11 @@ import ctypes
 import json
 import os
 import queue
+import subprocess
 import sys
 import threading
 import time
+import webbrowser
 from collections import deque
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
@@ -510,6 +512,42 @@ def tile_soon():
     threading.Thread(target=run, daemon=True).start()
 
 
+def find_app_browser():
+    for p in (r'%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe',
+              r'%ProgramFiles%\Microsoft\Edge\Application\msedge.exe',
+              r'%ProgramFiles%\Google\Chrome\Application\chrome.exe',
+              r'%LocalAppData%\Google\Chrome\Application\chrome.exe'):
+        p = os.path.expandvars(p)
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def open_tools(paths):
+    """Open one or more tools as their own browser windows and tile them.
+
+    A page cannot reliably do this itself — browsers allow only one popup per
+    click, so a page asking for two windows gets the second one blocked. The
+    service has no such limit, so the launch menu delegates here.
+    """
+    def run():
+        browser = find_app_browser()
+        base = 'http://localhost:%d' % PORT
+        for i, path in enumerate(paths):
+            try:
+                if browser:
+                    subprocess.Popen([browser, '--app=' + base + path])
+                else:
+                    webbrowser.open(base + path)
+            except Exception:
+                pass
+            if i < len(paths) - 1:
+                time.sleep(0.6)
+        if len(paths) > 1:
+            tile_soon()
+    threading.Thread(target=run, daemon=True).start()
+
+
 def list_serial_ports():
     """COM ports currently present, from the registry's live device map."""
     ports = []
@@ -643,6 +681,13 @@ class Handler(SimpleHTTPRequestHandler):
             if self.path == '/key/paddle':
                 return self._json(paddle.configure(data.get('enabled', False),
                                                    data.get('port', '')))
+            if self.path == '/open':
+                targets = [t for t in data.get('targets', [])
+                           if isinstance(t, str) and t.startswith('/')]
+                if not targets:
+                    return self._json({'ok': False, 'reason': 'no targets'}, 400)
+                open_tools(targets)
+                return self._json({'ok': True, 'opened': targets})
             if self.path == '/tile':
                 if data.get('probe'):
                     try:
