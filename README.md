@@ -78,6 +78,33 @@ Download **`CWStudio-1.0.0-x64.msi`** from the
 [latest release](https://github.com/requirementXYZ/CWStudio/releases) and run it.
 Everything is self-contained — no Python or other prerequisites.
 
+> ### ⚠️ Windows will show a SmartScreen warning — this is expected
+>
+> You will see **"Windows protected your PC — Microsoft Defender SmartScreen
+> prevented an unrecognized app from starting."**
+>
+> To continue: click **More info**, then **Run anyway**.
+>
+> **Why it happens:** the installer is not yet code-signed. Windows shows this
+> for *any* installer without a purchased code-signing certificate, regardless
+> of whether the software is safe. It is a statement about the certificate, not
+> about the contents.
+>
+> **How to satisfy yourself it is genuine:** every line of source in this
+> repository built this installer — the build is reproducible with
+> `installer/build.ps1`. You can verify your download is byte-for-byte the file
+> published here:
+>
+> ```powershell
+> Get-FileHash CWStudio-1.0.0-x64.msi -Algorithm SHA256
+> ```
+>
+> Expected SHA-256 for 1.0.0:
+> `4f5c719c0d7911794b44b83fd922da8ae7f442d61de1feecdcc0da9358c3295d`
+>
+> If you would rather run nothing unsigned at all, use
+> [Running from source](#running-from-source) below instead.
+
 The installer adds a **CW Studio** entry to the Start Menu. Launching it puts an
 icon in the system tray and opens the launch menu:
 
