@@ -391,7 +391,8 @@ class KeyingDetector {
 const App = {
   ac: null, worklet: null, analyser: null,
   inputGain: null, monitorGain: null, zeroGain: null,
-  micStream: null, micNode: null, fileNode: null,
+  micStream: null, micNode: null, micSplit: null, fileNode: null,
+  timeBuf: null,
   source: 'gen',
   running: false,
   freq: 700,
@@ -436,6 +437,7 @@ async function ensureAudio() {
   App.analyser.minDecibels = -100;
   App.analyser.maxDecibels = -20;
   App.fftBuf = new Uint8Array(App.analyser.frequencyBinCount);
+  App.timeBuf = new Uint8Array(App.analyser.fftSize);
 
   App.worklet = new AudioWorkletNode(ac, 'cw-processor');
   App.worklet.port.onmessage = onEnvelope;
@@ -470,8 +472,11 @@ async function selectSource(src) {
   App.source = src;
   ['srcMic', 'srcFile', 'srcGen'].forEach(id => $(id).classList.remove('toggled'));
   $(src === 'mic' ? 'srcMic' : src === 'file' ? 'srcFile' : 'srcGen').classList.add('toggled');
-  $('stSrc').textContent = src === 'mic' ? 'microphone' : src === 'file' ? 'wav file' : 'generator';
+  $('stSrc').textContent = src === 'mic' ? 'audio input' : src === 'file' ? 'audio file' : 'generator';
   $('genCard').style.opacity = src === 'gen' ? 1 : 0.55;
+  $('rowDevice').style.display = src === 'mic' ? '' : 'none';
+  $('rowChannel').style.display = src === 'mic' ? '' : 'none';
+  if (src === 'mic') listInputDevices();
 
   if (!App.running) return;
   await attachSource();
@@ -483,18 +488,36 @@ async function attachSource() {
   if (App.micStream) { App.micStream.getTracks().forEach(t => t.stop()); App.micStream = null; }
   if (App.fileNode) { try { App.fileNode.stop(); App.fileNode.disconnect(); } catch {} App.fileNode = null; }
 
+  if (App.micSplit) { try { App.micSplit.disconnect(); } catch {} App.micSplit = null; }
+
   if (App.source === 'mic') {
     try {
-      App.micStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-      });
+      // no processing: these would mangle CW
+      const audio = { echoCancellation: false, noiseSuppression: false,
+                      autoGainControl: false };
+      const want = $('selDevice').value;
+      if (want) audio.deviceId = { exact: want };
+      App.micStream = await navigator.mediaDevices.getUserMedia({ audio });
       App.micNode = App.ac.createMediaStreamSource(App.micStream);
-      App.micNode.connect(App.inputGain);
+
+      // Many radios present audio on one channel of a stereo input, so allow
+      // picking a side rather than always mixing.
+      const ch = $('selChannel').value;
+      if (ch === 'mono') {
+        App.micNode.connect(App.inputGain);
+      } else {
+        App.micSplit = App.ac.createChannelSplitter(2);
+        App.micNode.connect(App.micSplit);
+        App.micSplit.connect(App.inputGain, ch === 'left' ? 0 : 1);
+      }
+
       App.monitorGain.gain.value = 0;   // avoid feedback by default
       $('chkMonitor').checked = false;
-      setMsg('listening on microphone / line input');
+      await listInputDevices();
+      const track = App.micStream.getAudioTracks()[0];
+      setMsg('listening on "' + (track ? track.label || 'audio input' : 'audio input') + '"');
     } catch (err) {
-      setMsg('microphone access denied — ' + err.message);
+      setMsg('could not open audio input — ' + err.message);
     }
   } else if (App.source === 'file') {
     $('fileInput').click();
@@ -502,6 +525,32 @@ async function attachSource() {
     setMsg('generator ready — press Send');
   }
 }
+
+// List the available sound cards. Device names are only revealed once audio
+// permission has been granted, so this is called again after the first open.
+async function listInputDevices() {
+  const sel = $('selDevice');
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices())
+      .filter(d => d.kind === 'audioinput');
+    const cur = sel.value;
+    sel.innerHTML = '';
+    const def = document.createElement('option');
+    def.value = '';
+    def.textContent = 'System default';
+    sel.appendChild(def);
+    devs.forEach((d, i) => {
+      const o = document.createElement('option');
+      o.value = d.deviceId;
+      o.textContent = d.label || ('Input ' + (i + 1) + ' (allow access to see names)');
+      sel.appendChild(o);
+    });
+    if (cur && devs.some(d => d.deviceId === cur)) sel.value = cur;
+  } catch { /* enumeration unavailable */ }
+}
+
+$('selDevice').addEventListener('change', () => { if (App.running) attachSource(); });
+$('selChannel').addEventListener('change', () => { if (App.running) attachSource(); });
 
 $('fileInput').addEventListener('change', async () => {
   const f = $('fileInput').files[0];
@@ -1140,6 +1189,22 @@ function renderLoop() {
   drawScope();
   runAfc();
 
+  // input level meter — the quickest way to tell whether audio is arriving
+  if (frame % 4 === 0 && App.timeBuf) {
+    App.analyser.getByteTimeDomainData(App.timeBuf);
+    let sum = 0;
+    for (let i = 0; i < App.timeBuf.length; i++) {
+      const v = (App.timeBuf[i] - 128) / 128;
+      sum += v * v;
+    }
+    const rms = Math.sqrt(sum / App.timeBuf.length);
+    const db = 20 * Math.log10(Math.max(rms, 1e-6));
+    // map -60..0 dBFS onto the bar
+    $('levelBar').style.width = clamp((db + 60) / 60 * 100, 0, 100).toFixed(1) + '%';
+    $('levelVal').textContent = db < -59 ? 'silent' : db.toFixed(0) + ' dB';
+    $('levelVal').style.color = db < -59 ? 'var(--bad)' : 'var(--text-dim)';
+  }
+
   // status updates ~5 Hz
   if (frame % 12 === 0) {
     $('hWpm').textContent = App.detector.peak > App.detector.noise * 2 || App.decoder.silenceMs < 3000
@@ -1379,7 +1444,8 @@ drawRuler();
 // ---------------------------------------------------------------- persistence
 // All settings survive a reload, automatically.
 const PERSIST_IDS = ['selBw', 'selSpan', 'selSmooth', 'selAfcRange', 'chkFist',
-  'chkRepair', 'numWpmMin', 'numWpmMax', 'selGenMode', 'numStations', 'genVarSpeed',
+  'chkRepair', 'numWpmMin', 'numWpmMax', 'selDevice', 'selChannel',
+  'selGenMode', 'numStations', 'genVarSpeed',
   'genText', 'genWpm', 'genFreq', 'genNoise', 'genQsb', 'genLoop', 'chkMonitor',
   'numTxPitch', 'selSideband', 'selRig', 'chkRigTune', 'selTuneBy'];
 let saveTimer = null;

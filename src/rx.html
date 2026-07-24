@@ -234,6 +234,15 @@
     text-decoration: none; line-height: 1;
   }
   a.info:hover { color: var(--accent); border-color: var(--accent); }
+  .meter {
+    flex: 1; height: 9px; border-radius: 5px; background: #0a0f18;
+    border: 1px solid var(--border); overflow: hidden; position: relative;
+  }
+  .meter > span {
+    display: block; height: 100%; width: 0%;
+    background: linear-gradient(90deg, #4ade80 0%, #4ade80 70%, #ffb454 88%, #f87171 100%);
+    transition: width .08s linear;
+  }
   .panel-bar a.info { order: 99; margin-left: 6px; }
   .card h3 { display: flex; align-items: center; gap: 7px; }
   .card h3 a.info { margin-left: auto; }
@@ -346,7 +355,24 @@
         <button id="srcGen" class="toggled">📡 Generator</button>
       </div>
       <input type="file" id="fileInput" accept="audio/*" style="display:none">
-      <div class="row" style="margin-top:10px">
+      <div class="row" id="rowDevice" style="margin-top:10px;display:none">
+        <label title="Which sound card to listen to — pick the one your radio is connected to">Device</label>
+        <select id="selDevice"><option value="">System default</option></select>
+      </div>
+      <div class="row" id="rowChannel" style="display:none">
+        <label title="Many radios feed audio on one channel only. If Mono gives nothing, try Left or Right.">Channel</label>
+        <select id="selChannel">
+          <option value="mono">Mono (mix)</option>
+          <option value="left">Left</option>
+          <option value="right">Right</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>Input level</label>
+        <span class="meter"><span id="levelBar"></span></span>
+        <span id="levelVal" style="width:52px;text-align:right;font-family:var(--mono);font-size:11.5px;color:var(--text-dim)">–</span>
+      </div>
+      <div class="row">
         <label>Monitor audio</label>
         <input type="checkbox" id="chkMonitor" checked>
       </div>
@@ -494,6 +520,6 @@
     <span id="stMsg" style="margin-left:auto"></span>
   </div>
 </div>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

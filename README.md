@@ -74,7 +74,7 @@ CW Studio is built around that reality.
 
 ### Windows installer (recommended)
 
-Download **`CWStudio-1.0.2-x64.msi`** from the
+Download **`CWStudio-1.0.3-x64.msi`** from the
 [latest release](https://github.com/requirementXYZ/CWStudio/releases) and run it.
 Everything is self-contained — no Python or other prerequisites.
 
@@ -96,11 +96,11 @@ Everything is self-contained — no Python or other prerequisites.
 > published here:
 >
 > ```powershell
-> Get-FileHash CWStudio-1.0.2-x64.msi -Algorithm SHA256
+> Get-FileHash CWStudio-1.0.3-x64.msi -Algorithm SHA256
 > ```
 >
-> Expected SHA-256 for 1.0.2:
-> `e2b1fc305f3b4d38da4d858df45e30de71589f44560ed6968d12cfbcd9745c31`
+> Expected SHA-256 for 1.0.3:
+> `1a829140788b66280e00df1585b7f8311808b3824d93e642a51caf5f0c6b074e`
 >
 > If you would rather run nothing unsigned at all, use
 > [Running from source](#running-from-source) below instead.
@@ -143,9 +143,13 @@ or create a Start Menu shortcut with `powershell -ExecutionPolicy Bypass -File s
 ## Connecting your station
 
 **Receiving** — connect the receiver's audio output (headphone or line out) to the
-computer's line-in or microphone input, then select **Mic / Line** as the source.
+computer's line-in or microphone input, then select **Mic / Line** as the source
+and **choose your radio's sound card in the Device list** — otherwise Windows
+hands over its default input, which is usually a webcam or laptop microphone.
 Many modern transceivers with a built-in USB audio codec appear as a sound device
-directly.
+directly. If a rig feeds audio down only one side of a stereo input, set
+**Channel** to Left or Right. The **Input level** meter shows at a glance whether
+audio is actually arriving.
 
 **Transmitting** — two options, no soldering required for the first:
 - **Sidetone into an SSB rig**: feed the computer's audio output to the
@@ -218,7 +222,7 @@ Requires [PyInstaller](https://pyinstaller.org/) and
 powershell -ExecutionPolicy Bypass -File installer/build.ps1
 ```
 
-This produces `build_out/CWStudio-1.0.2-x64.msi`.
+This produces `build_out/CWStudio-1.0.3-x64.msi`.
 
 ## Requirements
 
