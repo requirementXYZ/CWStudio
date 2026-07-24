@@ -98,17 +98,23 @@
   </section>
 
   <section id="rx-source">
-    <h2>Input source <span class="tag rx">Decoder</span></h2>
+    <h2>Audio input <span class="tag rx">Decoder</span></h2>
+    <p><b>Audio and rig control are separate things.</b> Sound always reaches CW
+    Studio through a <i>sound card</i> — your PC's line/mic input, or the USB
+    audio codec built into many modern radios. OmniRig (in the Rig control
+    panel) only sets the transceiver's frequency; it carries no audio. Setting
+    up OmniRig alone will not produce any decoding, and equally you can decode
+    perfectly well with no OmniRig at all.</p>
     <ul>
-      <li><b>🎙 Mic / Line</b> — decode your receiver's audio. Connect the rig's audio output (or speaker via a lead) to the computer's line/mic input. Echo cancellation and noise suppression are disabled automatically so the browser doesn't mangle the CW. <b>Monitor audio</b> is switched off in this mode to prevent feedback.
+      <li><b>🎙 Sound card</b> — decode your receiver's audio. Connect the rig's audio output (or speaker via a lead) to the computer's line/mic input. Echo cancellation and noise suppression are disabled automatically so the browser doesn't mangle the CW. <b>Monitor audio</b> is switched off in this mode to prevent feedback.
         <ul style="margin-top:6px">
           <li><b>Device</b> — pick the sound card the radio is plugged into. This matters: without choosing, Windows hands over its <i>default</i> input, which is often a webcam or laptop microphone. If you see a spectrum but never any signals, this is the first thing to check.</li>
           <li><b>Channel</b> — many rigs feed audio down one side of a stereo input. If <i>Mono</i> gives nothing, try <i>Left</i> and <i>Right</i>.</li>
           <li><b>Input level</b> — the quickest diagnosis of all. It should move with the band noise. If it reads <span style="color:var(--bad)">silent</span>, no audio is reaching CW Studio and no decoder setting will help; check the device, the cable, and the Windows recording level.</li>
         </ul>
       </li>
-      <li><b>📄 WAV file</b> — decode a recording. Any format the browser can play (WAV, MP3, OGG, FLAC). Playback is live: you'll see it on the waterfall as it decodes.</li>
-      <li><b>📡 Generator</b> — the built-in practice source (see <a href="#rx-generator" style="color:var(--accent)">Practice generator</a>).</li>
+      <li><b>📄 Audio file</b> — decode a recording. Any format the browser can play (WAV, MP3, OGG, FLAC). Playback is live: you'll see it on the waterfall as it decodes.</li>
+      <li><b>📡 Practice</b> — the built-in practice source, no radio required (see <a href="#rx-generator" style="color:var(--accent)">Practice generator</a>).</li>
     </ul>
   </section>
 
@@ -166,6 +172,9 @@
 
   <section id="rx-rig">
     <h2>Rig control <span class="tag rx">Decoder</span></h2>
+    <p><b>Rig control moves the dial; it does not carry audio.</b> Decoding
+    always works from the sound card chosen in <a href="#rx-source" style="color:var(--accent)">Audio input</a>,
+    whether or not rig control is set up.</p>
     <p>With the OmniRig transceiver-control software installed (free, from dxatlas.com) and your rig on CAT, CW Studio can retune the radio for you: enable <b>Tune rig on click</b>, then click a station on the waterfall — the rig moves so that station lands exactly on your <b>TX pitch</b> (zero-beat), and the decoder parks there.</p>
     <ul>
       <li><b>Tune by</b> — VFO moves the dial; RIT moves only the receive offset (if your rig supports remote RIT). <b>RIT → 0</b> clears the offset.</li>

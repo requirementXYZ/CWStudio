@@ -348,11 +348,15 @@
 
   <aside>
     <div class="card">
-      <h3>Input source <a class="info" href="/help.html#rx-source" target="cwstudio-help" title="Guide: input sources">i</a></h3>
+      <h3>Audio input <a class="info" href="/help.html#rx-source" target="cwstudio-help" title="Guide: input sources">i</a></h3>
       <div class="seg">
-        <button id="srcMic">🎙 Mic / Line</button>
-        <button id="srcFile">📄 WAV file</button>
-        <button id="srcGen" class="toggled">📡 Generator</button>
+        <button id="srcMic" title="Live audio from your radio, via a sound card">🎙 Sound card</button>
+        <button id="srcFile" title="Decode a recording">📄 Audio file</button>
+        <button id="srcGen" class="toggled" title="Built-in practice signals — no radio needed">📡 Practice</button>
+      </div>
+      <div style="font-size:11px;color:var(--text-dim);line-height:1.5;margin-top:8px">
+        Audio always arrives through a sound card — if your radio has a USB
+        codec, pick it under Device.
       </div>
       <input type="file" id="fileInput" accept="audio/*" style="display:none">
       <div class="row" id="rowDevice" style="margin-top:10px;display:none">
@@ -459,6 +463,10 @@
 
     <div class="card" id="rigCard">
       <h3>Rig control · OmniRig <a class="info" href="/help.html#rx-rig" target="cwstudio-help" title="Guide: rig control">i</a></h3>
+      <div style="font-size:11px;color:var(--text-dim);line-height:1.5;margin-bottom:10px">
+        Tuning and frequency only. OmniRig does not carry audio — that comes in
+        through <b>Audio input</b> above.
+      </div>
       <div class="row">
         <label>Status</label>
         <span id="rigStatus" style="font-family:var(--mono);font-size:11.5px;color:var(--text-dim)">checking…</span>

@@ -100,7 +100,7 @@ Everything is self-contained — no Python or other prerequisites.
 > ```
 >
 > Expected SHA-256 for 1.0.3:
-> `1a829140788b66280e00df1585b7f8311808b3824d93e642a51caf5f0c6b074e`
+> `96446b123f9e05182eddbcdbc39e6cbbf1b2846980c234b579c6d73dbee98bb6`
 >
 > If you would rather run nothing unsigned at all, use
 > [Running from source](#running-from-source) below instead.
