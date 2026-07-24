@@ -1,0 +1,8 @@
+build_out/
+dist/
+work/
+__pycache__/
+*.pyc
+*.spec
+*.msi
+*.wixpdb

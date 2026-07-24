@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+
+  <Package Name="CW Studio"
+           Manufacturer="CW Studio"
+           Version="1.0.0"
+           UpgradeCode="ABA34F69-818C-453B-9876-C3855CF438E0"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <SummaryInformation Description="CW Studio — Morse decoder and keyer" />
+
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of CW Studio is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon" SourceFile="payload\cwstudio.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/requirementXYZ/CWStudio" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="CW Studio" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenuFolder" Name="CW Studio" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="CW Studio" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="c_tray">
+        <File Id="f_tray" Source="payload\CWStudio.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="c_service">
+        <File Id="f_service" Source="payload\CWStudioService.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="c_icon">
+        <File Id="f_icon" Source="payload\cwstudio.ico" KeyPath="yes" />
+      </Component>
+      <Component Id="c_index">
+        <File Id="f_index" Source="payload\index.html" KeyPath="yes" />
+      </Component>
+      <Component Id="c_rx">
+        <File Id="f_rx" Source="payload\rx.html" KeyPath="yes" />
+      </Component>
+      <Component Id="c_tx">
+        <File Id="f_tx" Source="payload\tx.html" KeyPath="yes" />
+      </Component>
+      <Component Id="c_help">
+        <File Id="f_help" Source="payload\help.html" KeyPath="yes" />
+      </Component>
+      <Component Id="c_appjs">
+        <File Id="f_appjs" Source="payload\app.js" KeyPath="yes" />
+      </Component>
+      <Component Id="c_txjs">
+        <File Id="f_txjs" Source="payload\tx.js" KeyPath="yes" />
+      </Component>
+      <Component Id="c_worklet">
+        <File Id="f_worklet" Source="payload\dsp-worklet.js" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Component Id="StartMenuShortcut" Directory="AppMenuFolder" Guid="*">
+      <Shortcut Id="sc_app"
+                Name="CW Studio"
+                Description="Morse decoder and keyer"
+                Target="[INSTALLFOLDER]CWStudio.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="AppIcon" />
+      <Shortcut Id="sc_guide"
+                Name="CW Studio User Guide"
+                Description="Open the CW Studio user guide"
+                Target="[INSTALLFOLDER]help.html"
+                WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="rm_menu" Directory="AppMenuFolder" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\CWStudio"
+                     Name="installed" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+  </Package>
+</Wix>

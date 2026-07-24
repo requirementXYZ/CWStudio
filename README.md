@@ -1,0 +1,205 @@
+# CW Studio
+
+**A complete Morse code (CW) workstation that runs in your browser — decode and send, no extra hardware required.**
+
+CW Studio pairs a **Morse Decoder** that reads CW from your receiver's audio with a
+**Morse Keyer** that sends it, both served by one small local service on your PC.
+The signal processing runs in the browser on the Web Audio API; the local service
+bridges the things a web page can't reach on its own — transceiver CAT control and
+serial-port keying.
+
+You need a receiver and a sound card. That's it.
+
+![CW Studio Morse Decoder](docs/decoder.png)
+
+---
+
+## What makes it different
+
+Most software CW decoders assume textbook Morse: perfect 1:3 dot-to-dash ratios,
+exact spacing, clean signals. Real operators and real bands are nothing like that.
+CW Studio is built around that reality.
+
+- **Fist adaptation** — dot, dash, and spacing timings are tracked as three
+  *independent* statistical clusters, so a heavy fist (1:4), a light one (1:2.2),
+  or a contest operator who compresses spacing all decode correctly. The measured
+  weight is shown live in the status bar.
+- **Error correction** — when a character doesn't decode, the timing-marginal
+  elements are re-examined and candidate repairs are scored against a compact
+  English and amateur-radio language model (letter and bigram frequencies,
+  Q-codes, RST groups). Repaired characters appear in amber, with the raw
+  dot-dash pattern on hover, so the decoder never quietly guesses at you.
+- **Interference tolerance** — brief dropouts inside a mark are statistically
+  detected and spliced out, so QSB flutter and static crashes don't chop dashes
+  into dots. Impulse noise is rejected without breaking character timing.
+- **Multi-channel copy** — decode the strongest signals across the whole band
+  simultaneously, each with its own filter and decoder. Click any row to tune the
+  main decoder to that station.
+- **Contest pileup trainer** — practise against 1–3 simultaneous stations with
+  realistic generated callsigns, serial exchanges, and randomised speeds, pitches,
+  strengths, and fists. No radio needed.
+
+## Features
+
+### Morse Decoder
+
+| | |
+|---|---|
+| **Display** | Live spectrum, scrolling waterfall, frequency ruler, signal-envelope scope |
+| **Tuning** | Click-to-tune, AFC that follows drifting signals, go-to-max, auto-GTM |
+| **Filters** | Four bandwidths (400 / 200 / 100 / 50 Hz), adjustable envelope smoothing |
+| **Detection** | Adaptive threshold with noise-floor tracking and squelch, or manual |
+| **Speed** | Automatic tracking roughly 5–60+ WPM, with lock and min/max limits |
+| **Sources** | Microphone / line-in, audio files, or the built-in practice generator |
+| **Rig control** | Click a signal and the transceiver retunes so it lands on your TX pitch (VFO or RIT) |
+| **Output** | Copy or save the received text; all settings persist automatically |
+
+### Morse Keyer
+
+| | |
+|---|---|
+| **Keyboard sending** | Type-ahead — characters go out as you type; Backspace edits unsent text; Esc aborts |
+| **Macros** | F1–F8 with substitutions for your call, their call, name, RST, and auto-incrementing serial |
+| **Timing** | WPM with true effective-speed readout, dash:dot ratio, weighting, Farnsworth spacing |
+| **Sidetone** | Clean keyed sine with adjustable pitch and rise/fall edge — feed it to an SSB rig to transmit with no keying cable |
+| **Hardware keying** | Serial-port DTR/RTS keying with optional PTT and lead/tail delays, timed natively for millisecond precision |
+| **Paddle** | Iambic A/B or straight key — on-screen, keyboard, USB gamepad adapter, or a real key on a serial port's CTS/DSR lines |
+| **Extras** | Tune (continuous key-down), beacon mode, prosigns typed as `<AR>` `<SK>` `<KN>` |
+
+![CW Studio Morse Keyer](docs/keyer.png)
+
+---
+
+## Installing
+
+### Windows installer (recommended)
+
+Download **`CWStudio-1.0.0-x64.msi`** from the
+[latest release](https://github.com/requirementXYZ/CWStudio/releases) and run it.
+Everything is self-contained — no Python or other prerequisites.
+
+The installer adds a **CW Studio** entry to the Start Menu. Launching it puts an
+icon in the system tray and opens the launch menu:
+
+![CW Studio launch menu](docs/launcher.png)
+
+Right-click the tray icon for **Open Morse Decoder**, **Open Morse Keyer**,
+**Open both** (tiled side by side), and **Start / Stop server**.
+
+> **Tip:** Windows 11 hides new tray icons behind the **^** arrow. Drag the CW
+> Studio icon onto the taskbar to keep it visible.
+
+### Running from source
+
+Requires Python 3.9+ on Windows. `pip install pywin32` enables rig control and
+serial-port keying; without it, everything else still works.
+
+```
+git clone https://github.com/requirementXYZ/CWStudio.git
+cd CWStudio
+python src/server.py
+```
+
+Then open <http://localhost:8321>. For the tray launcher, run `pythonw src/tray.pyw`,
+or create a Start Menu shortcut with `powershell -ExecutionPolicy Bypass -File src/create-shortcut.ps1`.
+
+### First run
+
+1. Launch CW Studio and pick **Morse Decoder** (or **Open both**).
+2. Press **▶ Start** — browsers require one click before audio may run.
+3. With no radio connected, set the practice generator going to see it work.
+   Or append `?demo` to the decoder URL for an instant simulated contest pileup.
+4. For live decoding, choose **Mic / Line** and feed your receiver's audio into
+   the computer's line or microphone input.
+
+## Connecting your station
+
+**Receiving** — connect the receiver's audio output (headphone or line out) to the
+computer's line-in or microphone input, then select **Mic / Line** as the source.
+Many modern transceivers with a built-in USB audio codec appear as a sound device
+directly.
+
+**Transmitting** — two options, no soldering required for the first:
+- **Sidetone into an SSB rig**: feed the computer's audio output to the
+  transceiver's mic or line input and use VOX or PTT. The keyed sine becomes CW.
+- **Serial-port keying**: a keying interface (a transistor or optocoupler between
+  a serial control line and the rig's key jack) driven by DTR or RTS, with
+  optional PTT on the other line.
+
+**Rig control** — install [OmniRig](http://www.dxatlas.com/omnirig/) and CW Studio
+can retune your transceiver when you click a signal on the waterfall.
+
+**A real key or paddle** — wire it to a USB gamepad adapter (dit and dah on
+buttons 1 and 2), to a serial port's CTS and DSR input lines, or via a
+microcontroller that emulates a keyboard. All three are supported natively and
+covered in the user guide.
+
+## Not running in the background
+
+The pages send a heartbeat to the local service. **When the last CW Studio tab is
+closed, the service shuts itself down** about ninety seconds later — nothing is
+left running. The tray menu always shows the true state, and the service listens
+on `127.0.0.1` only, so nothing is exposed to your network.
+
+To keep it running headless, start the service with `--stay`.
+
+## Documentation
+
+A full user guide is built in — the **? Guide** link in either tool's header, or
+`help.html`. Every panel has an **ⓘ** icon that opens the guide at that topic.
+
+## How the decoder works
+
+1. **Band-pass filter** — two cascaded biquad sections centred on the tuned
+   frequency, running per-sample in an AudioWorklet.
+2. **Envelope detector** — rectification and one-pole smoothing, decimated to a
+   ~1.5 kHz envelope rate.
+3. **Adaptive threshold** — independent trackers for the signal peak (fast
+   attack, ~2 s decay so it rides QSB) and the noise floor, with a squelch that
+   keeps pure noise out of the decoder entirely.
+4. **Keying detector** — hysteresis, asymmetric glitch filtering, and statistical
+   dropout bridging: a gap is only spliced out of a mark when it is anomalously
+   short against the observed gap distribution.
+5. **Speed and fist estimator** — median-filtered mark lengths are split into dot
+   and dash clusters at the largest statistical jump; the cluster centres adapt
+   independently and decision boundaries sit at their geometric means.
+6. **Character decoder** — marks are re-classified with the latest estimates at
+   each character boundary; failures go to the repair engine described above.
+
+## Repository layout
+
+```
+src/                 application source
+  index.html         launch menu
+  rx.html  app.js    Morse Decoder
+  tx.html  tx.js     Morse Keyer
+  dsp-worklet.js     band-pass filter and envelope detector (AudioWorklet)
+  help.html          user guide
+  server.py          local service: static files, rig bridge, serial keyer, watchdog
+  tray.pyw           system-tray launcher
+installer/           WiX source and build script for the MSI
+docs/                screenshots
+```
+
+## Building the installer
+
+Requires [PyInstaller](https://pyinstaller.org/) and
+[WiX Toolset v5](https://wixtoolset.org/) (`dotnet tool install --global wix --version 5.0.2`):
+
+```
+powershell -ExecutionPolicy Bypass -File installer/build.ps1
+```
+
+This produces `build_out/CWStudio-1.0.0-x64.msi`.
+
+## Requirements
+
+- Windows 10 or 11 (the local service uses Windows APIs for rig control, serial
+  keying, and window management)
+- A current Chromium-based browser — Edge or Chrome — for AudioWorklet support
+- A receiver and a sound card for live decoding; nothing extra for practice mode
+
+---
+
+*CW Studio is an independent project, not affiliated with any equipment or
+software vendor. 73!*

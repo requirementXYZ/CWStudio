@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CW Studio — User Guide</title>
+<style>
+  :root {
+    --bg: #0d1117; --bg2: #161b22; --panel: #131a24; --border: #2a3444;
+    --text: #dde5f0; --text-dim: #8494ab; --accent: #35c3f0; --accent2: #ffb454;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14.5px; line-height: 1.65; }
+  header {
+    position: sticky; top: 0; display: flex; align-items: center; gap: 14px;
+    padding: 12px 22px; background: var(--bg2); border-bottom: 1px solid var(--border); z-index: 5;
+  }
+  .logo { font-weight: 700; font-size: 17px; }
+  .logo .dit { color: var(--accent); }
+  .logo sub { font-size: 10px; color: var(--text-dim); font-weight: 400; margin-left: 6px; }
+  header a { color: var(--accent); text-decoration: none; font-size: 13px; }
+  header a.k { color: var(--accent2); }
+  header .spacer { flex: 1; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 26px 22px 80px; display: flex; gap: 34px; }
+  nav.toc { position: sticky; top: 70px; align-self: flex-start; min-width: 200px; font-size: 13px; }
+  nav.toc a { display: block; color: var(--text-dim); text-decoration: none; padding: 2.5px 0; }
+  nav.toc a:hover { color: var(--accent); }
+  nav.toc .grp { color: var(--text); font-weight: 600; margin: 12px 0 3px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  main { flex: 1; min-width: 0; }
+  h1 { font-size: 24px; margin-bottom: 6px; }
+  .sub { color: var(--text-dim); margin-bottom: 26px; }
+  section {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 20px; margin-bottom: 16px; scroll-margin-top: 76px;
+  }
+  section h2 { font-size: 17px; margin-bottom: 10px; }
+  section h2 .tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; vertical-align: 3px; margin-left: 8px; letter-spacing: .5px; }
+  .tag.rx { background: #0e3a4d; color: var(--accent); }
+  .tag.tx { background: #4a3410; color: var(--accent2); }
+  section p, section li { color: #c4d0e0; margin-bottom: 8px; }
+  section ul { margin: 6px 0 8px 22px; }
+  b { color: var(--text); }
+  code, kbd {
+    font-family: var(--mono); font-size: 12.5px; background: #1c2330;
+    border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; color: var(--accent);
+  }
+  kbd { color: var(--accent2); }
+  .amber { color: var(--accent2); }
+  .dim { color: var(--text-dim); font-size: 13px; }
+  table { border-collapse: collapse; margin: 8px 0; font-size: 13.5px; }
+  td, th { border: 1px solid var(--border); padding: 6px 12px; text-align: left; }
+  th { color: var(--text-dim); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="dit">●</span>─ CW Studio<sub>user guide</sub></div>
+  <div class="spacer"></div>
+  <a href="/rx.html" target="cwstudio-rx">⇄ Open Decoder</a>
+  <a class="k" href="/tx.html" target="cwstudio-tx">⇄ Open Keyer</a>
+</header>
+<div class="wrap">
+<nav class="toc">
+  <div class="grp">Getting started</div>
+  <a href="#start">Starting &amp; stopping</a>
+  <div class="grp">Decoder</div>
+  <a href="#rx-source">Input source</a>
+  <a href="#rx-spectrum">Spectrum &amp; tuning</a>
+  <a href="#rx-text">Received text</a>
+  <a href="#rx-envelope">Signal envelope</a>
+  <a href="#rx-settings">Decoder settings</a>
+  <a href="#rx-multi">Multi-channel</a>
+  <a href="#rx-generator">Practice generator</a>
+  <a href="#rx-rig">Rig control</a>
+  <div class="grp">Keyer</div>
+  <a href="#tx-transmission">Sending text</a>
+  <a href="#tx-macros">Macros</a>
+  <a href="#tx-timing">Timing</a>
+  <a href="#tx-sidetone">Sidetone</a>
+  <a href="#tx-serial">Serial keying</a>
+  <a href="#tx-paddle">Paddle</a>
+  <a href="#paddle-hw">Connecting a real key</a>
+  <a href="#tx-beacon">Beacon</a>
+</nav>
+<main>
+  <h1>CW Studio User Guide</h1>
+  <p class="sub">A Morse code workstation in your browser — the <span style="color:var(--accent)">Decoder</span> reads CW from any audio source; the <span class="amber">Keyer</span> sends it, by sidetone or by keying a transmitter.</p>
+
+  <section id="start">
+    <h2>Starting &amp; stopping</h2>
+    <p>Use the <b>CW Studio</b> icon in the Start Menu — it puts an icon in the system tray. Right-click it for <b>Open Morse Decoder</b>, <b>Open Morse Keyer</b>, <b>Open both</b>, and <b>Start/Stop server</b>; double-click opens the launch menu. <span class="dim">Windows 11 hides new tray icons behind the <b>^</b> arrow — drag the CW Studio icon onto the taskbar to keep it visible.</span></p>
+    <p><b>Open both / station mode</b> puts the Decoder on the left half of the screen and the Keyer on the right, sized to whatever monitor they are on — an ultrawide gives each tool half of its full width, and on a multi-monitor setup they tile on the screen they opened on. The launch menu closes itself once the tools are open; each tool's header has a <b>⌂ Menu</b> link to bring it back.</p>
+    <p>You never need to worry about something running in the background: each page pings the local service every few seconds, and <b>when the last CW Studio tab closes, the service shuts itself down</b> about 90 seconds later. The tray menu always shows the true state.</p>
+    <p class="dim">Manual alternative: run <code>python cwstudio/server.py</code> and open <code>http://localhost:8321</code>. Add <code>--stay</code> to disable the auto-shutdown. The service listens on 127.0.0.1 only — nothing is exposed to your network.</p>
+    <p>On each page, press <b>▶ Start</b> / <b>▶ Power</b> once after opening — browsers require one click before audio may run.</p>
+  </section>
+
+  <section id="rx-source">
+    <h2>Input source <span class="tag rx">Decoder</span></h2>
+    <ul>
+      <li><b>🎙 Mic / Line</b> — decode your receiver's audio. Connect the rig's audio output (or speaker via a lead) to the computer's line/mic input. Echo cancellation and noise suppression are disabled automatically so the browser doesn't mangle the CW. <b>Monitor audio</b> is switched off in this mode to prevent feedback.</li>
+      <li><b>📄 WAV file</b> — decode a recording. Any format the browser can play (WAV, MP3, OGG, FLAC). Playback is live: you'll see it on the waterfall as it decodes.</li>
+      <li><b>📡 Generator</b> — the built-in practice source (see <a href="#rx-generator" style="color:var(--accent)">Practice generator</a>).</li>
+    </ul>
+  </section>
+
+  <section id="rx-spectrum">
+    <h2>Spectrum &amp; tuning <span class="tag rx">Decoder</span></h2>
+    <p>The top panel shows a live spectrum, a scrolling waterfall, and a frequency ruler. Signals appear as bright vertical trails. <b>Click a signal</b> (on the waterfall or the spectrum) to tune the decoder to it — the red line marks the tuned frequency.</p>
+    <ul>
+      <li><b>AFC</b> — automatic frequency control. Follows the tuned signal if it drifts; the range (±25/50/100 Hz) is set in Decoder settings.</li>
+      <li><b>Go to max</b> — jumps to the strongest signal in view.</li>
+      <li><b>Auto-GTM</b> — does that automatically after a long pause in the current signal.</li>
+      <li><b>Span</b> — how much of the audio band is displayed; <i>Tuned ±250 Hz</i> is a zoomed view around the working frequency.</li>
+      <li><b>Filter</b> — the decoder's band-pass width. Narrow filters (100/50 Hz) dig weak signals out of noise but need accurate tuning; Wide (400 Hz) is forgiving for hunting around.</li>
+    </ul>
+  </section>
+
+  <section id="rx-text">
+    <h2>Received text <span class="tag rx">Decoder</span></h2>
+    <p>Decoded characters stream here. Three colors mean three things: normal characters decoded cleanly; <span class="amber">amber characters</span> were repaired by error correction (hover to see the raw dot-dash pattern that was received); grey <code>{·−·}</code> groups could not be decoded at all.</p>
+    <ul>
+      <li><b>🔒 Speed lock</b> — freezes the speed tracker at its current value. Useful when a station's rhythm is erratic enough to confuse the tracker.</li>
+      <li><b>✱ Error corr.</b> — toggles the repair engine on/off (same switch as in Decoder settings). Turn it off if you'd rather see the raw dot-dash of anything unreadable.</li>
+      <li><b>Range</b> — the speed window the tracker is allowed to use. Narrow it (say 20–30 wpm) if you know the speed; that makes noise even less able to fool the tracker.</li>
+      <li><b>Copy / Save .txt / Clear</b> — manage the received buffer.</li>
+    </ul>
+    <p class="dim">The first character of a transmission can garble while the speed estimator locks on — after 3–4 elements it is locked, and error correction usually repairs even those first characters.</p>
+  </section>
+
+  <section id="rx-envelope">
+    <h2>Signal envelope <span class="tag rx">Decoder</span></h2>
+    <p>The bottom panel shows the detected signal envelope (green), the noise floor (grey line), and the detector threshold (dashed line). Everything above the threshold counts as key-down.</p>
+    <p><b>Auto threshold</b> keeps the threshold placed between the noise floor and the signal peak, riding out QSB fading, and closes the detector entirely (squelch) when no real signal is present. <b>Click on the trace</b> to set a manual threshold instead — the dashed line turns red; press <i>Auto threshold</i> to go back.</p>
+  </section>
+
+  <section id="rx-settings">
+    <h2>Decoder settings <span class="tag rx">Decoder</span></h2>
+    <ul>
+      <li><b>Envelope smoothing</b> — Fast responds to 50+ wpm keying; Slow suppresses more noise at low speeds. Medium suits most signals.</li>
+      <li><b>AFC range</b> — how far AFC may follow a drifting signal from where you clicked.</li>
+      <li><b>Fist adaptation</b> — the decoder measures each operator's actual dot:dash ratio and spacing rather than assuming textbook 1:3 timing (the measured weight shows in the status bar, e.g. <code>1:2.6</code>). Turn off to force strict timing.</li>
+      <li><b>Error correction</b> — repairs undecodable characters by re-examining the most timing-marginal elements and scoring candidates with an English + ham-radio language model. Repaired characters show in amber.</li>
+    </ul>
+  </section>
+
+  <section id="rx-multi">
+    <h2>Multi-channel decoder <span class="tag rx">Decoder</span></h2>
+    <p><b>Multi-RX</b> opens a panel where the strongest signals across the whole band are decoded in parallel — each gets its own filter and decoder. Rows show frequency, tracked speed, and live text. <b>Click a row</b> to tune the main decoder to that station. Channels follow drifting signals and recycle to new stations when one goes quiet.</p>
+  </section>
+
+  <section id="rx-generator">
+    <h2>Practice generator <span class="tag rx">Decoder</span></h2>
+    <p><b>Custom message</b> mode sends your text at a chosen speed and tone, with adjustable noise and optional QSB fading — ideal for code practice and for testing the decoder.</p>
+    <p><b>Contest pileup</b> mode simulates a contest band: 1–3 stations call with realistic random callsigns and 599-serial exchanges, each with its own pitch, strength, and fist. With <b>Variable speeds</b> on, the Speed slider sets station 1 and the others send at random speeds (16–40 wpm); off, everyone uses the slider. Enable <b>Multi-RX</b> to copy all of them at once — or practice picking one out by ear.</p>
+    <p class="dim">Loop message repeats the custom message until stopped. Monitor audio must be on to hear the generator.</p>
+  </section>
+
+  <section id="rx-rig">
+    <h2>Rig control <span class="tag rx">Decoder</span></h2>
+    <p>With the OmniRig transceiver-control software installed (free, from dxatlas.com) and your rig on CAT, CW Studio can retune the radio for you: enable <b>Tune rig on click</b>, then click a station on the waterfall — the rig moves so that station lands exactly on your <b>TX pitch</b> (zero-beat), and the decoder parks there.</p>
+    <ul>
+      <li><b>Tune by</b> — VFO moves the dial; RIT moves only the receive offset (if your rig supports remote RIT). <b>RIT → 0</b> clears the offset.</li>
+      <li><b>Sideband</b> — Normal for CW-USB rigs, Reverse for CW-LSB; if tuning moves the wrong way, flip this.</li>
+      <li><b>Rig 1/2</b> — which OmniRig slot to control.</li>
+    </ul>
+    <p class="dim">Requires <code>pip install pywin32</code>. Status shows "not connected" if OmniRig isn't available; everything else still works.</p>
+  </section>
+
+  <section id="tx-transmission">
+    <h2>Sending text <span class="tag tx">Keyer</span></h2>
+    <p>Click the transmission window and type — characters are sent as you type them (type-ahead). Bright characters are still queued; the <span class="amber">amber</span> character is being sent; grey ones are done.</p>
+    <ul>
+      <li><kbd>Backspace</kbd> — deletes the last <i>unsent</i> character (you can fix a typo any time before it goes out).</li>
+      <li><kbd>Esc</kbd> — aborts everything queued, instantly.</li>
+      <li><kbd>Enter</kbd> — inserts a word space.</li>
+      <li>Prosigns: type them with angle brackets — <code>&lt;AR&gt;</code> <code>&lt;SK&gt;</code> <code>&lt;KN&gt;</code> <code>&lt;BT&gt;</code> — they're sent as one merged character.</li>
+    </ul>
+    <p>The Speed slider is in real words-per-minute; the header also shows the effective overall speed when Farnsworth spacing is in use.</p>
+  </section>
+
+  <section id="tx-macros">
+    <h2>Macros <span class="tag tx">Keyer</span></h2>
+    <p>Eight buttons, fired by <kbd>F1</kbd>–<kbd>F8</kbd> or a click. Click <b>✎ Edit</b>, then a button, to change its label and text. Substitution variables:</p>
+    <table>
+      <tr><th>%m</th><td>your callsign (My call field)</td></tr>
+      <tr><th>%c</th><td>their callsign (Call field)</td></tr>
+      <tr><th>%n</th><td>their name</td></tr>
+      <tr><th>%r</th><td>RST to send</td></tr>
+      <tr><th>%s</th><td>contest serial — repeats identically within one macro, then increments once (e.g. <code>%r %s %s</code> → "599 007 007", next QSO gets 008)</td></tr>
+    </table>
+    <p><b>Reset QSO</b> clears the per-contact fields (Call, Name, RST) for the next station.</p>
+  </section>
+
+  <section id="tx-timing">
+    <h2>Timing <span class="tag tx">Keyer</span></h2>
+    <ul>
+      <li><b>Dash:dot ratio</b> — the classic 3.0 is standard; some prefer a slightly heavier 3.2–3.5 at low speeds.</li>
+      <li><b>Weight</b> — stretches every mark and shrinks every gap by the same amount. Use positive weight to compensate a transmitter that clips the leading edge of elements; the code stays rhythmically correct, just "fuller".</li>
+      <li><b>Farnsworth gap</b> — stretches only the gaps <i>between</i> characters and words while keeping each character at full speed. The standard way to learn: hear characters at 20 wpm rhythm while copying at 10 wpm overall.</li>
+    </ul>
+  </section>
+
+  <section id="tx-sidetone">
+    <h2>Sidetone <span class="tag tx">Keyer</span></h2>
+    <p>The sidetone is a clean keyed sine wave with soft rise/fall edges (adjustable 2–12 ms) so there are no key clicks. Two uses:</p>
+    <ul>
+      <li><b>Practice</b> — just listen.</li>
+      <li><b>SSB-audio transmit</b> — feed the computer's audio output into an SSB transceiver's mic/line input (with VOX or PTT), and the keyed sine becomes a CW signal on the air. No keying cable needed. Set the transceiver to USB and keep audio levels low enough to avoid ALC compression.</li>
+    </ul>
+  </section>
+
+  <section id="tx-serial">
+    <h2>Serial port keying <span class="tag tx">Keyer</span></h2>
+    <p>For true CW keying of a transceiver's key jack, CW Studio drives a serial port's control lines through the local service — the timing loop runs natively with millisecond precision, unaffected by browser scheduling.</p>
+    <ul>
+      <li><b>Port</b> — a dropdown of the COM ports actually present on the system (refreshed automatically, so a freshly plugged-in USB adapter appears within seconds). USB-to-serial adapters work.</li>
+      <li><b>Key line</b> — DTR or RTS, whichever your keying interface uses.</li>
+      <li><b>PTT line</b> — optionally assert the other line for PTT, with lead/tail delays so the rig is switched before the first element and held through the tail.</li>
+      <li>The same port's <i>input</i> lines can simultaneously carry a paddle (see <a href="#paddle-hw" style="color:var(--accent2)">Connecting a real key</a>) — outputs and inputs are separate pins.</li>
+    </ul>
+    <p>A keying interface is a simple circuit (a transistor or optocoupler) between the serial line and the rig's key jack — commercial ones cost little, or it's a classic one-evening DIY build. When <b>Key transmitter</b> is enabled, the queue is keyed by the service and the page shows progress; the rig provides the sidetone.</p>
+  </section>
+
+  <section id="tx-paddle">
+    <h2>Paddle <span class="tag tx">Keyer</span></h2>
+    <p>Send by hand instead of keyboard. Modes:</p>
+    <ul>
+      <li><b>Iambic A / B</b> — dual-paddle keyer emulation. <kbd>,</kbd> is the dit paddle, <kbd>.</kbd> the dah paddle; squeeze both for alternating elements (mode B adds the extra memory element on release, mode A doesn't). The on-screen pads work with mouse or touch.</li>
+      <li><b>Straight key</b> — hold <kbd>Space</kbd> (or the left pad): tone for as long as you hold.</li>
+    </ul>
+    <p>The <b>Input</b> selector chooses where the contacts come from:</p>
+    <ul>
+      <li><b>Keyboard / pads / gamepad</b> — the keys above, the on-screen pads, or a paddle wired to a USB gamepad adapter (detected automatically; the status bar announces it).</li>
+      <li><b>Serial port lines</b> — a real key wired to a serial port's CTS/DSR input lines; pick the port from the dropdown next to the selector. See <a href="#paddle-hw" style="color:var(--accent2)">Connecting a real key</a> for wiring.</li>
+    </ul>
+    <p>Whatever the input, everything you key by hand is <b>decoded back into the transmission log</b>, so you can check your fist against what a decoder actually hears.</p>
+  </section>
+
+  <section id="paddle-hw">
+    <h2>Connecting a real key or paddle <span class="tag tx">Keyer</span></h2>
+    <p>A paddle is just two switches (dit and dah — a straight key is one). Four ways to bring those contacts in, all supported unless noted:</p>
+    <ul>
+      <li><b>USB-to-serial adapter, key on the control lines</b> — the classic method, built in. Wire the key so that closing it connects <b>CTS to a line held high</b> — on a 9-pin port: dit lever between RTS (pin 7) and CTS (pin 8), dah lever between RTS and DSR (pin 6); the service holds RTS high as the source. In the Paddle panel choose <b>Input: Serial port lines</b> and enter the port. The service polls the lines every millisecond and streams closures to the keyer, driving the same iambic engine and sidetone. The same COM port can simultaneously key the transmitter (DTR/RTS outputs) — inputs and outputs are separate pins.</li>
+      <li><b>USB gamepad adapter</b> — wire the levers to buttons 1 and 2 of a cheap USB joystick/arcade-button adapter ("zero-delay arcade encoder"). Read natively via the Gamepad API, polled every few milliseconds: button 1 = dit, button 2 = dah. Press a lever once after plugging in (Windows announces the device on first press) — the status bar shows <i>gamepad paddle connected</i>.</li>
+      <li><b>Microcontroller keyboard emulator</b> — an Arduino Pro Micro / Raspberry Pi Pico (or a commercial USB Morse-key interface that presents as a keyboard) programmed to hold <kbd>,</kbd> while the dit lever is closed and <kbd>.</kbd> for dah. Indistinguishable from the keyboard — zero configuration. A ~10-line sketch with the Keyboard library does it. (Interfaces that present as a joystick use the gamepad path above; ones that present as a serial device use the serial-lines path.)</li>
+      <li><b>Key plugged into the radio, radio on USB</b> — partially. CAT protocols don't report key closures in real time, so the key can't drive this keyer through the radio. What <i>does</i> work well: rigs with a built-in USB audio codec expose their audio as a sound device — choose it as the Decoder's <b>Mic/Line</b> source and you'll see your own sending (from the rig's sidetone/monitor) and everything you receive, decoded on screen. Keep using the rig's keyer for the actual keying.</li>
+    </ul>
+    <p class="dim">Adapter wiring for the first two options: paddle tip → dit input, ring → dah input, sleeve → common. Latency on every supported path is a few milliseconds — below what a human can feel at any sending speed. Whatever the path, your keying is decoded back into the transmission log so you can check your fist.</p>
+  </section>
+
+  <section id="tx-beacon">
+    <h2>Beacon <span class="tag tx">Keyer</span></h2>
+    <p>Repeats a chosen macro automatically every N seconds while <b>Active</b> is ticked — for beacon operation, CQ machines, or antenna testing. The countdown restarts each time the queue empties; anything you type or send manually postpones the next repeat.</p>
+  </section>
+</main>
+</div>
+</body>
+</html>

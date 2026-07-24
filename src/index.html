@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CW Studio</title>
+<style>
+  :root {
+    --bg: #0d1117; --bg2: #161b22; --panel: #131a24; --border: #2a3444;
+    --text: #dde5f0; --text-dim: #8494ab; --accent: #35c3f0; --accent2: #ffb454;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg); color: var(--text); font-family: var(--sans);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 34px; padding: 24px;
+  }
+  .logo { font-weight: 700; font-size: 34px; letter-spacing: .5px; text-align: center; }
+  .logo .dit { color: var(--accent); }
+  .logo .sub { display: block; font-size: 14px; color: var(--text-dim); font-weight: 400; margin-top: 6px; }
+  .tiles { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; }
+  a.tile {
+    display: flex; flex-direction: column; gap: 12px;
+    width: 320px; max-width: 90vw; padding: 26px 28px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    text-decoration: none; color: var(--text);
+    transition: border-color .15s, transform .15s, box-shadow .15s;
+  }
+  a.tile:hover { transform: translateY(-3px); }
+  a.tile.rx:hover { border-color: var(--accent); box-shadow: 0 8px 30px rgba(53,195,240,.12); }
+  a.tile.tx:hover { border-color: var(--accent2); box-shadow: 0 8px 30px rgba(255,180,84,.12); }
+  .tile .glyph { font-size: 34px; font-family: var(--mono); }
+  .tile.rx .glyph { color: var(--accent); }
+  .tile.tx .glyph { color: var(--accent2); }
+  .tile h2 { font-size: 20px; }
+  .tile p { color: var(--text-dim); font-size: 13.5px; line-height: 1.55; }
+  .tile .go { margin-top: auto; font-size: 13px; font-weight: 600; }
+  .tile.rx .go { color: var(--accent); }
+  .tile.tx .go { color: var(--accent2); }
+  .both {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 22px; border-radius: 8px; cursor: pointer;
+    background: var(--bg2); border: 1px solid var(--border);
+    color: var(--text); font-size: 14px; font-family: inherit;
+  }
+  .both:hover { border-color: var(--accent); color: var(--accent); }
+  .both .d { color: var(--accent); } .both .k { color: var(--accent2); }
+  footer { display: flex; gap: 26px; align-items: center; color: var(--text-dim); font-size: 12.5px; }
+  footer a { color: var(--text-dim); }
+  footer a:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+  <div class="logo">
+    <span class="dit">●</span>─ CW Studio
+    <span class="sub">a Morse code workstation in your browser</span>
+  </div>
+
+  <div class="tiles">
+    <a class="tile rx" href="/rx.html" target="cwstudio-rx">
+      <span class="glyph">▂▄▆ ●─●</span>
+      <h2>Morse Decoder</h2>
+      <p>Read CW from your receiver, an audio file, or the built-in practice
+         generator. Waterfall tuning, fist-adaptive decoding with error
+         correction, multi-channel copy, contest pileup trainer, rig control.</p>
+      <span class="go">Open the Decoder →</span>
+    </a>
+    <a class="tile tx" href="/tx.html" target="cwstudio-tx">
+      <span class="glyph">●─── ⌨</span>
+      <h2>Morse Keyer</h2>
+      <p>Send CW by keyboard with type-ahead and macros, or by paddle —
+         on-screen, keyboard, USB, or a real key on a serial port. Sidetone for
+         practice and SSB-audio transmit, or precise serial-port keying.</p>
+      <span class="go">Open the Keyer →</span>
+    </a>
+  </div>
+
+  <button class="both" id="btnBoth" title="Opens the Decoder and the Keyer side by side, half the screen each">
+    <span class="d">●─</span> Open both — station mode <span class="k">─●</span>
+  </button>
+
+  <div id="closedNote" style="display:none;color:var(--text-dim);font-size:13.5px">
+    Tools opened — you can close this window.
+  </div>
+
+  <footer>
+    <a href="/help.html" target="cwstudio-help">User guide</a>
+    <span>Closes itself: the service exits shortly after all tabs are closed</span>
+  </footer>
+
+<script>
+  // keep the local service alive while this page is open
+  setInterval(() => fetch('/heartbeat').catch(() => {}), 5000);
+  fetch('/heartbeat').catch(() => {});
+
+  // after launching, this menu closes itself; if the browser refuses
+  // (window not script-opened), show a note instead
+  function finishLaunch() {
+    setTimeout(() => {
+      window.close();
+      setTimeout(() => {
+        document.getElementById('closedNote').style.display = '';
+      }, 300);
+    }, 350);
+  }
+
+  // Station mode: open both, then ask the local service to snap them to
+  // each half of the screen. Browsers ignore placement hints once a browser
+  // process exists, so the tiling is done at the window-manager level.
+  document.getElementById('btnBoth').addEventListener('click', () => {
+    window.open('/rx.html', 'cwstudio-rx', 'popup=yes,width=900,height=800');
+    window.open('/tx.html', 'cwstudio-tx', 'popup=yes,width=900,height=800');
+    fetch('/tile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    }).catch(() => {});
+    finishLaunch();
+  });
+
+  // single tiles: open the tool, then close this menu
+  for (const [sel, path, name] of [['.tile.rx', '/rx.html', 'cwstudio-rx'],
+                                   ['.tile.tx', '/tx.html', 'cwstudio-tx']]) {
+    document.querySelector(sel).addEventListener('click', (e) => {
+      e.preventDefault();
+      window.open(path, name);
+      finishLaunch();
+    });
+  }
+</script>
+</body>
+</html>
