@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
 
   <Package Name="CW Studio"
            Manufacturer="CW Studio"
-           Version="1.0.0"
+           Version="1.0.1"
            UpgradeCode="ABA34F69-818C-453B-9876-C3855CF438E0"
            Scope="perMachine"
            Compressed="yes">
@@ -30,6 +31,19 @@
       <ComponentGroupRef Id="AppFiles" />
       <ComponentRef Id="StartMenuShortcut" />
     </Feature>
+
+    <!-- Start CW Studio once an interactive install finishes, so the tray icon
+         and launch menu appear straight away. Skipped for silent installs. -->
+    <Property Id="WixShellExecTarget" Value="[#f_tray]" />
+    <CustomAction Id="LaunchCWStudio"
+                  BinaryRef="Wix4UtilCA_X64"
+                  DllEntry="WixShellExec"
+                  Impersonate="yes"
+                  Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="LaunchCWStudio" After="InstallFinalize"
+              Condition="NOT Installed AND NOT REMOVE AND UILevel &gt; 3" />
+    </InstallExecuteSequence>
 
     <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
       <Component Id="c_tray">

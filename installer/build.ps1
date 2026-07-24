@@ -3,11 +3,12 @@
 # Prerequisites:
 #   pip install pyinstaller pywin32
 #   dotnet tool install --global wix --version 5.0.2
+#   wix extension add --global WixToolset.Util.wixext/5.0.2
 #
 # Produces build_out\CWStudio-<version>-x64.msi
 
 $ErrorActionPreference = 'Stop'
-$version = '1.0.0'
+$version = '1.0.1'
 $root = Split-Path $PSScriptRoot -Parent
 $src = Join-Path $root 'src'
 $out = Join-Path $root 'build_out'
@@ -41,7 +42,8 @@ Write-Host 'Building MSI...'
 Copy-Item (Join-Path $PSScriptRoot 'CWStudio.wxs') $out -Force
 Push-Location $out
 try {
-    wix build CWStudio.wxs -o "CWStudio-$version-x64.msi" -arch x64
+    wix build CWStudio.wxs -o "CWStudio-$version-x64.msi" -arch x64 `
+        -ext WixToolset.Util.wixext
 }
 finally { Pop-Location }
 
