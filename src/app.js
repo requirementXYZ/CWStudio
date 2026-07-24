@@ -476,7 +476,7 @@ async function selectSource(src) {
   $('genCard').style.opacity = src === 'gen' ? 1 : 0.55;
   $('rowDevice').style.display = src === 'mic' ? '' : 'none';
   $('rowChannel').style.display = src === 'mic' ? '' : 'none';
-  if (src === 'mic') listInputDevices();
+  if (src === 'mic') listInputDevices({ prompt: true });
 
   if (!App.running) return;
   await attachSource();
@@ -526,13 +526,24 @@ async function attachSource() {
   }
 }
 
-// List the available sound cards. Device names are only revealed once audio
-// permission has been granted, so this is called again after the first open.
-async function listInputDevices() {
+// List the available sound cards. Browsers withhold device *names* until audio
+// permission has been granted at least once, so when the names are missing we
+// ask for permission up front rather than showing unhelpful numbered entries.
+async function listInputDevices({ prompt = false } = {}) {
   const sel = $('selDevice');
   try {
-    const devs = (await navigator.mediaDevices.enumerateDevices())
+    let devs = (await navigator.mediaDevices.enumerateDevices())
       .filter(d => d.kind === 'audioinput');
+    let denied = false;
+    if (prompt && devs.length && devs.every(d => !d.label)) {
+      try {
+        const tmp = await navigator.mediaDevices.getUserMedia({ audio: true });
+        tmp.getTracks().forEach(t => t.stop());
+        devs = (await navigator.mediaDevices.enumerateDevices())
+          .filter(d => d.kind === 'audioinput');
+      } catch { denied = true; }
+    }
+    const named = devs.some(d => d.label);
     const cur = sel.value;
     sel.innerHTML = '';
     const def = document.createElement('option');
@@ -542,10 +553,22 @@ async function listInputDevices() {
     devs.forEach((d, i) => {
       const o = document.createElement('option');
       o.value = d.deviceId;
-      o.textContent = d.label || ('Input ' + (i + 1) + ' (allow access to see names)');
+      o.textContent = d.label || ('Audio input ' + (i + 1));
       sel.appendChild(o);
     });
     if (cur && devs.some(d => d.deviceId === cur)) sel.value = cur;
+    const hint = $('deviceHint');
+    if (!devs.length) {
+      hint.textContent = 'No audio inputs found. Connect your radio or an audio interface, then reopen this page.';
+      hint.style.display = '';
+    } else if (!named) {
+      hint.textContent = denied
+        ? 'Audio access was blocked, so Windows will not reveal the device names. Allow microphone access for this page to see them.'
+        : 'Device names appear once you allow audio access.';
+      hint.style.display = '';
+    } else {
+      hint.style.display = 'none';
+    }
   } catch { /* enumeration unavailable */ }
 }
 
