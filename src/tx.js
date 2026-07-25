@@ -464,11 +464,70 @@ async function pushKeyerConfig() {
   if (K.serial) await postJSON('/key/config', keyerConfig());
 }
 
+// Arming the transmitter is acknowledged every time, not once and forgotten.
+// Declining leaves keying switched off rather than merely warning about it.
+function askTransmitAck() {
+  return new Promise((resolve) => {
+    const box = $('txack'), yes = $('ackYes'), no = $('ackNo');
+    const finish = (ok) => {
+      box.hidden = true;
+      yes.removeEventListener('click', onYes);
+      no.removeEventListener('click', onNo);
+      resolve(ok);
+    };
+    const onYes = () => finish(true);
+    const onNo = () => finish(false);
+    yes.addEventListener('click', onYes);
+    no.addEventListener('click', onNo);
+    box.hidden = false;
+    no.focus();
+  });
+}
+
 $('chkSerial').addEventListener('change', async () => {
   stopAll();
+  if ($('chkSerial').checked) {
+    $('chkSerial').checked = false;          // stays off until acknowledged
+    const ok = await askTransmitAck();
+    if (!ok) {
+      K.serial = false;
+      $('stMode').textContent = 'sidetone';
+      setMsg('keying left off');
+      await postJSON('/key/disarm', {});
+      return;
+    }
+    $('chkSerial').checked = true;
+  }
   K.serial = $('chkSerial').checked;
   $('stMode').textContent = K.serial ? 'serial' : 'sidetone';
   if (K.serial) await postJSON('/key/config', keyerConfig());
+  else await postJSON('/key/disarm', {});   // no keying without the tick
+});
+
+// Beacon mode is the unattended case, so confirm it separately when it can
+// actually reach the transmitter.
+$('chkBeacon').addEventListener('change', () => {
+  if ($('chkBeacon').checked && K.serial) {
+    const ok = window.confirm(
+      'Beacon mode will transmit repeatedly on a timer, without further input '
+      + 'from you.\n\nDo not leave the station transmitting unattended.\n\n'
+      + 'Start the beacon?');
+    if (!ok) $('chkBeacon').checked = false;
+  }
+});
+
+// The service stops keying if this page stops checking in, so a closed or
+// crashed Keyer cannot leave a key held down. Check in while keying is armed.
+setInterval(() => {
+  if (K.serial) postJSON('/key/alive', { armed: true });
+}, 2000);
+
+// closing the page disarms immediately rather than waiting for the timeout
+window.addEventListener('pagehide', () => {
+  try {
+    navigator.sendBeacon('/key/disarm',
+      new Blob(['{}'], { type: 'application/json' }));
+  } catch { /* the dead-man timeout still covers this */ }
 });
 
 setInterval(async () => {

@@ -267,6 +267,41 @@
   </div>
 </div>
 
+<!-- acknowledgement required before the software may key a transmitter -->
+<div id="txack" class="qs-backdrop" hidden>
+  <div class="qs" style="width:620px">
+    <div class="qs-head">
+      <h2 style="color:var(--bad)">⚠ Transmit safety</h2>
+    </div>
+    <div class="qs-body">
+      <p><b>You are about to allow CW Studio to key your transmitter.</b></p>
+      <ul>
+        <li>CW Studio can transmit <b>automatically and without further input</b>
+          — a macro, a queued message, or beacon mode repeating on a timer.</li>
+        <li>You are responsible for operating within your <b>licence
+          conditions</b>, your national regulations and band plans.</li>
+        <li><b>Check your keying and PTT wiring before going on air.</b> A
+          mis-wired or mis-configured interface can transmit when you do not
+          intend it to.</li>
+        <li>Transmitters, amplifiers, antennas and feedlines carry <b>dangerous
+          voltages and RF energy</b>. Nothing in this software assesses or
+          limits RF exposure.</li>
+        <li>This software is provided <b>as-is, with no warranty and no
+          support</b>. You use it entirely at your own risk.</li>
+      </ul>
+      <p><b>Do not leave the station transmitting unattended.</b></p>
+    </div>
+    <div class="qs-foot">
+      <span style="font-size:12px;color:var(--text-dim)">
+        <a href="/help.html#disclaimer" target="cwstudio-help"
+           style="color:var(--text-dim)">Licence &amp; disclaimer</a></span>
+      <span class="spacer"></span>
+      <button id="ackNo">Cancel</button>
+      <button id="ackYes" class="primary">I understand — enable keying</button>
+    </div>
+  </div>
+</div>
+
 <div id="app">
   <header>
     <div class="logo"><span class="dit">●</span>─ CW Studio<sub>Morse keyer</sub></div>
@@ -454,6 +489,6 @@
 </div>
 <script src="theme.js?v=1"></script>
 <script src="quickstart.js?v=1"></script>
-<script src="tx.js?v=5"></script>
+<script src="tx.js?v=6"></script>
 </body>
 </html>

@@ -3,6 +3,23 @@
  * The decoding itself lives in decoder.js.
  */
 'use strict';
+
+// The receiver must never be able to key a transmitter. The service refuses
+// keying requests that did not come from the Keyer page, and this refuses to
+// make one in the first place — so a mistake here cannot put a signal on the
+// air even if it somehow got past review.
+(function sealTransmitApi() {
+  const realFetch = window.fetch;
+  window.fetch = function (input, init) {
+    const url = String(input && input.url ? input.url : input);
+    if (/\/key\//.test(url)) {
+      console.error('CW Studio: the Decoder is not permitted to use the transmit API —',
+                    'refused', url);
+      return Promise.reject(new Error('the Decoder cannot use the transmit API'));
+    }
+    return realFetch.call(this, input, init);
+  };
+})();
 // ---------------------------------------------------------------- app state
 const App = {
   ac: null, worklet: null, analyser: null,

@@ -8,7 +8,7 @@
 # Produces build_out\CWStudio-<version>-x64.msi
 
 $ErrorActionPreference = 'Stop'
-$version = '1.0.9'
+$version = '1.1.0'
 $root = Split-Path $PSScriptRoot -Parent
 $src = Join-Path $root 'src'
 $out = Join-Path $root 'build_out'

@@ -608,6 +608,44 @@ bridge = OmniRigBridge()
 keyer = SerialKeyer()
 paddle = PaddleInput()
 
+# ---------------------------------------------------------------- transmit safety
+# Anything that can put a signal on the air is fenced off from the decoder.
+#
+#   1. The keying API is only honoured for requests that came from the Keyer
+#      page. A browser sets Referer itself and a page cannot forge it, so the
+#      Decoder cannot reach these endpoints even by mistake.
+#   2. The Keyer page has to keep checking in. If it is closed, crashes, or
+#      the machine locks up, keying stops within seconds rather than leaving a
+#      key held down — a stuck TUNE would otherwise sit on the air until the
+#      service itself timed out.
+TX_DEADMAN_S = 6.0
+TX = {'alive': 0.0, 'armed': False}
+
+
+def _from_keyer_page(handler):
+    try:
+        return urlparse(handler.headers.get('Referer') or '').path == '/tx.html'
+    except ValueError:
+        return False
+
+
+def _tx_disarm(reason):
+    TX['armed'] = False
+    try:
+        keyer.set_tune(False)
+        keyer.stop()
+        keyer.configure({'port': ''})   # drops the handle, so the lines fall
+    except Exception:
+        pass
+    print(f'CW Studio: keying stopped ({reason})', flush=True)
+
+
+def _tx_watchdog():
+    while True:
+        time.sleep(1.0)
+        if TX['armed'] and time.time() - TX['alive'] > TX_DEADMAN_S:
+            _tx_disarm('the Keyer page stopped responding')
+
 # ---------------------------------------------------------------- watchdog
 # The pages send a heartbeat every few seconds; when the browser closes, the
 # beats stop and the server exits so no orphan service is left running.
@@ -703,17 +741,40 @@ class Handler(SimpleHTTPRequestHandler):
                 if self.path == '/rig/freq':
                     return self._json(bridge.set_freq(n, int(data.get('freq', 0))))
                 return self._json(bridge.set_rit(n, data))
+            if self.path.startswith('/key/') and self.path != '/key/paddle':
+                # only the Keyer page may reach anything that can transmit
+                if not _from_keyer_page(self):
+                    return self._json(
+                        {'ok': False,
+                         'reason': 'the transmit API is only available to the Keyer'},
+                        403)
+            if self.path == '/key/alive':
+                TX['alive'] = time.time()
+                TX['armed'] = bool(data.get('armed', True))
+                return self._json({'ok': True})
             if self.path == '/key/config':
+                TX['alive'] = time.time()
+                TX['armed'] = True
                 return self._json(keyer.configure(data))
             if self.path == '/key/text':
+                if not TX['armed']:
+                    return self._json({'ok': False, 'reason': 'keying is not armed'}, 409)
+                TX['alive'] = time.time()
                 keyer.enqueue([t for t in data.get('tokens', []) if isinstance(t, str)])
                 return self._json(keyer.status())
             if self.path == '/key/stop':
                 keyer.stop()
                 return self._json(keyer.status())
             if self.path == '/key/tune':
-                keyer.set_tune(data.get('on', False))
+                on = bool(data.get('on', False))
+                if on and not TX['armed']:
+                    return self._json({'ok': False, 'reason': 'keying is not armed'}, 409)
+                TX['alive'] = time.time()
+                keyer.set_tune(on)
                 return self._json(keyer.status())
+            if self.path == '/key/disarm':
+                _tx_disarm('the Keyer page asked to stop')
+                return self._json({'ok': True})
             if self.path == '/key/paddle':
                 return self._json(paddle.configure(data.get('enabled', False),
                                                    data.get('port', '')))
@@ -768,6 +829,7 @@ def serve():
 if __name__ == '__main__':
     if '--stay' not in sys.argv:
         threading.Thread(target=_watchdog, daemon=True).start()
+    threading.Thread(target=_tx_watchdog, daemon=True).start()
     server = serve()
     print(f'CW Studio: http://localhost:{PORT}  (rx: /  keyer: /tx.html)', flush=True)
     server.serve_forever()

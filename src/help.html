@@ -98,6 +98,7 @@
   <a href="#tx-paddle">Paddle</a>
   <a href="#paddle-hw">Connecting a real key</a>
   <a href="#tx-beacon">Beacon</a>
+  <a href="#tx-safety">Transmit safety</a>
   <div class="grp">Legal</div>
   <a href="#disclaimer">Licence &amp; disclaimer</a>
 </nav>
@@ -315,6 +316,33 @@
     <h2>Beacon <span class="tag tx">Keyer</span></h2>
     <p>Repeats a chosen macro automatically every N seconds while <b>Active</b> is ticked — for beacon operation, CQ machines, or antenna testing. The countdown restarts each time the queue empties; anything you type or send manually postpones the next repeat.</p>
     <p class="dim">With serial keying enabled this transmits repeatedly without further input from you. Do not leave it running unattended.</p>
+  </section>
+
+  <section id="tx-safety">
+    <h2>How transmitting is kept separate <span class="tag tx">Keyer</span></h2>
+    <p>The Decoder and the Keyer are deliberately fenced apart, so that nothing
+    in the receiving side can put a signal on the air:</p>
+    <ul>
+      <li><b>The Decoder cannot reach the transmit controls.</b> The service
+      only accepts keying requests that came from the Keyer page, and the
+      Decoder additionally refuses to make one. A fault in the receiving code
+      cannot key a transmitter.</li>
+      <li><b>Keying has to be armed, and acknowledged.</b> Ticking <b>Key
+      transmitter</b> asks you to confirm the safety points first, every time.
+      Decline and keying simply stays off.</li>
+      <li><b>Nothing transmits if the Keyer is not there.</b> The page checks in
+      with the service continuously; if it is closed, crashes, or the machine
+      stops responding, keying is disarmed and the key released within a few
+      seconds — a held-down <b>Tune</b> cannot sit on the air.</li>
+      <li><b>Closing the Keyer disarms it immediately</b>, rather than waiting
+      for that timeout.</li>
+      <li><b>Beacon mode asks separately</b>, because it transmits repeatedly
+      without further input from you.</li>
+    </ul>
+    <p class="dim">The sidetone is a different matter: it is only audio, but if
+    you have wired the computer's audio output into an SSB transceiver with VOX
+    or PTT, then anything that makes a tone can transmit. Treat that path with
+    the same care.</p>
   </section>
 
   <section id="disclaimer">
