@@ -250,6 +250,31 @@
   ::-webkit-scrollbar { width: 10px; }
   ::-webkit-scrollbar-thumb { background: #2c3648; border-radius: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
+
+  /* ---------- compact view: just the decoded text ---------- */
+  body.compact #app {
+    grid-template-columns: 1fr;
+    grid-template-rows: 34px 1fr;
+    grid-template-areas: "header" "main";
+  }
+  body.compact aside,
+  body.compact #specPanel,
+  body.compact #multiPanel,
+  body.compact #scopePanel,
+  body.compact #status { display: none; }
+  body.compact main { grid-template-rows: 1fr; padding: 6px; gap: 0; }
+  body.compact header { height: 34px; padding: 0 10px; gap: 8px; }
+  body.compact header .logo sub,
+  body.compact header .badge,
+  body.compact #btnStart,
+  body.compact header .navlink { display: none; }
+  body.compact header .logo { font-size: 14px; }
+  body.compact #cmpSpeed { display: inline; }
+  body.compact #textPanel .panel-bar > *:not(.title):not(#btnCompact):not(.spacer) { display: none; }
+  body.compact #textPanel .panel-bar { padding: 4px 8px; }
+  body.compact #rxText { font-size: 17px; padding: 8px 12px; }
+  #cmpSpeed { display: none; font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+  #cmpSpeed b { color: var(--text); }
 </style>
 </head>
 <body>
@@ -261,6 +286,7 @@
     <div class="badge">Freq <b id="hFreq">700</b> <span class="unit">Hz</span></div>
     <div class="badge">Speed <b id="hWpm">–</b> <span class="unit">WPM</span></div>
     <div class="badge">SNR <b id="hSnr">–</b> <span class="unit">dB</span></div>
+    <span id="cmpSpeed"><b id="cmpWpm">–</b> wpm</span>
     <a class="navlink" href="/" target="cwstudio-home" style="color:var(--text-dim);text-decoration:none;font-size:13px" title="Back to the launch menu">⌂ Menu</a>
     <a class="navlink" href="/help.html" target="cwstudio-help" style="color:var(--text-dim);text-decoration:none;font-size:13px">? Guide</a>
     <a class="navlink" href="/tx.html" target="cwstudio-tx" style="color:var(--accent);text-decoration:none;font-size:13px">⇄ Keyer</a>
@@ -268,7 +294,7 @@
 
   <main>
     <!-- Spectrum / waterfall -->
-    <section class="panel">
+    <section class="panel" id="specPanel">
       <div class="panel-bar">
         <span class="title">Spectrum</span>
         <a class="info" href="/help.html#rx-spectrum" target="cwstudio-help" title="Guide: spectrum & tuning">i</a>
@@ -315,10 +341,11 @@
     </section>
 
     <!-- Decoded text -->
-    <section class="panel">
+    <section class="panel" id="textPanel">
       <div class="panel-bar">
         <span class="title">Received text</span>
         <a class="info" href="/help.html#rx-text" target="cwstudio-help" title="Guide: received text">i</a>
+        <button id="btnCompact" class="small" title="Compact view — show only the decoded text in a small window">▁ Compact</button>
         <button id="btnLock" class="small" title="Lock decoder speed at the current value">🔒 Speed lock</button>
         <button id="btnEc" class="small toggled" title="Error correction: repair garbled characters using timing analysis and a language model (corrected characters show amber). Click to turn off.">✱ Error corr.</button>
         <label class="inline">Range
@@ -334,7 +361,7 @@
     </section>
 
     <!-- Oscillogram -->
-    <section class="panel">
+    <section class="panel" id="scopePanel">
       <div class="panel-bar">
         <span class="title">Signal envelope</span>
         <a class="info" href="/help.html#rx-envelope" target="cwstudio-help" title="Guide: envelope & threshold">i</a>
@@ -529,6 +556,6 @@
     <span id="stMsg" style="margin-left:auto"></span>
   </div>
 </div>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

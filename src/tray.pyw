@@ -77,7 +77,30 @@ def stop_server():
         pass
 
 
+def _default_browser_exe():
+    """The user's default browser exe, if it is a Chromium browser that
+    supports clean --app windows. Firefox has no equivalent, so returns None."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                r'Software\Microsoft\Windows\Shell\Associations'
+                r'\UrlAssociations\https\UserChoice') as k:
+            progid = winreg.QueryValueEx(k, 'ProgId')[0]
+        if 'Firefox' in progid or 'Mozilla' in progid:
+            return None
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT,
+                            progid + r'\shell\open\command') as k:
+            cmd = winreg.QueryValueEx(k, '')[0]
+        exe = cmd.split('"')[1] if cmd.startswith('"') else cmd.split(' ')[0]
+        return exe if os.path.exists(exe) else None
+    except OSError:
+        return None
+
+
 def find_app_browser():
+    exe = _default_browser_exe()
+    if exe:
+        return exe
     for p in (r'%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe',
               r'%ProgramFiles%\Microsoft\Edge\Application\msedge.exe',
               r'%ProgramFiles%\Google\Chrome\Application\chrome.exe',

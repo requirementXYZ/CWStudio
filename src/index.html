@@ -108,36 +108,37 @@
     }, 350);
   }
 
-  // Station mode. The local service opens and tiles both windows: a page may
-  // only open one window per click, so asking for two here would get the
-  // second blocked by the popup blocker.
-  document.getElementById('btnBoth').addEventListener('click', async () => {
-    document.getElementById('bothNote').style.display = '';
+  // Ask the local service to open the tools as clean app windows (no tabs or
+  // bookmark bar) in the user's default browser. A page's own window.open
+  // would spawn an ordinary browser window with all its chrome, so we only
+  // fall back to that if the service can't be reached.
+  async function openViaService(targets, fallback) {
     let ok = false;
     try {
       const r = await fetch('/open', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targets: ['/rx.html', '/tx.html'] }),
+        body: JSON.stringify({ targets }),
       });
       ok = (await r.json()).ok;
-    } catch { /* service unreachable — fall through */ }
-    if (ok) {
-      finishLaunch();
-    } else {
-      // fallback: one new window plus this one, so both still appear
+    } catch { /* service unreachable */ }
+    if (ok) finishLaunch();
+    else fallback();
+  }
+
+  document.getElementById('btnBoth').addEventListener('click', () => {
+    document.getElementById('bothNote').style.display = '';
+    openViaService(['/rx.html', '/tx.html'], () => {
       window.open('/tx.html', 'cwstudio-tx');
       location.href = '/rx.html';
-    }
+    });
   });
 
-  // single tiles: open the tool, then close this menu
   for (const [sel, path, name] of [['.tile.rx', '/rx.html', 'cwstudio-rx'],
                                    ['.tile.tx', '/tx.html', 'cwstudio-tx']]) {
     document.querySelector(sel).addEventListener('click', (e) => {
       e.preventDefault();
-      window.open(path, name);
-      finishLaunch();
+      openViaService([path], () => { window.open(path, name); finishLaunch(); });
     });
   }
 </script>

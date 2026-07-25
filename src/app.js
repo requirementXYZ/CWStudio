@@ -1230,8 +1230,10 @@ function renderLoop() {
 
   // status updates ~5 Hz
   if (frame % 12 === 0) {
-    $('hWpm').textContent = App.detector.peak > App.detector.noise * 2 || App.decoder.silenceMs < 3000
+    const wpmTxt = App.detector.peak > App.detector.noise * 2 || App.decoder.silenceMs < 3000
       ? App.decoder.wpm : '–';
+    $('hWpm').textContent = wpmTxt;
+    $('cmpWpm').textContent = wpmTxt;
     $('stDot').textContent = App.decoder.dotMs.toFixed(0);
     $('stRatio').textContent = '1:' + (App.decoder.dashMs / App.decoder.dotMs).toFixed(1);
     const snr = App.detector.snrDb;
@@ -1399,6 +1401,27 @@ scopeCv.addEventListener('click', (e) => {
 });
 
 // speed
+// compact view — shrink to just the decoded text, e.g. to tuck in a corner
+// during a contest, and expand back to the full application
+let compactPrevSize = null;
+function setCompact(on) {
+  document.body.classList.toggle('compact', on);
+  $('btnCompact').textContent = on ? '⤢ Expand' : '▁ Compact';
+  $('btnCompact').title = on ? 'Return to the full application'
+                             : 'Compact view — show only the decoded text in a small window';
+  try {
+    if (on) {
+      compactPrevSize = [window.outerWidth, window.outerHeight];
+      window.resizeTo(460, 300);
+    } else if (compactPrevSize) {
+      window.resizeTo(compactPrevSize[0], compactPrevSize[1]);
+      compactPrevSize = null;
+    }
+  } catch { /* window not script-resizable — CSS compaction still applies */ }
+  requestAnimationFrame(sizeCanvases);
+}
+$('btnCompact').addEventListener('click', () => setCompact(!document.body.classList.contains('compact')));
+
 $('btnLock').addEventListener('click', () => {
   App.decoder.locked = !App.decoder.locked;
   $('btnLock').classList.toggle('toggled', App.decoder.locked);

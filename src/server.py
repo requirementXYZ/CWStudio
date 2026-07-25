@@ -512,7 +512,39 @@ def tile_soon():
     threading.Thread(target=run, daemon=True).start()
 
 
+def _default_browser_exe():
+    """Path to the user's *default* browser executable, if it is a
+    Chromium-based one that supports --app windows (Chrome, Edge, Brave,
+    Vivaldi, Opera). Firefox has no app-window equivalent, so None is returned
+    and the caller falls back to a plain browser open."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                r'Software\Microsoft\Windows\Shell\Associations'
+                r'\UrlAssociations\https\UserChoice') as k:
+            progid = winreg.QueryValueEx(k, 'ProgId')[0]
+    except OSError:
+        return None
+    if 'Firefox' in progid or 'Mozilla' in progid:
+        return None  # no --app support
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT,
+                            progid + r'\shell\open\command') as k:
+            cmd = winreg.QueryValueEx(k, '')[0]
+    except OSError:
+        return None
+    # command looks like:  "C:\...\chrome.exe" -- "%1"
+    exe = cmd.split('"')[1] if cmd.startswith('"') else cmd.split(' ')[0]
+    return exe if os.path.exists(exe) else None
+
+
 def find_app_browser():
+    # prefer the user's own default browser so app windows open where they
+    # expect, then fall back to any Chromium browser we can find
+    exe = _default_browser_exe()
+    if exe:
+        return exe
     for p in (r'%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe',
               r'%ProgramFiles%\Microsoft\Edge\Application\msedge.exe',
               r'%ProgramFiles%\Google\Chrome\Application\chrome.exe',

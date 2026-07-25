@@ -4,7 +4,7 @@
 
   <Package Name="CW Studio"
            Manufacturer="CW Studio"
-           Version="1.0.3"
+           Version="1.0.4"
            UpgradeCode="ABA34F69-818C-453B-9876-C3855CF438E0"
            Scope="perMachine"
            Compressed="yes">
