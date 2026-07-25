@@ -24,11 +24,17 @@ CW Studio is built around that reality.
   *independent* statistical clusters, so a heavy fist (1:4), a light one (1:2.2),
   or a contest operator who compresses spacing all decode correctly. The measured
   weight is shown live in the status bar.
-- **Error correction** — when a character doesn't decode, the timing-marginal
-  elements are re-examined and candidate repairs are scored against a compact
-  English and amateur-radio language model (letter and bigram frequencies,
-  Q-codes, RST groups). Repaired characters appear in amber, with the raw
-  dot-dash pattern on hover, so the decoder never quietly guesses at you.
+- **Error correction, at the word level** — real sending is not metronomic. A
+  character gap that comes out slightly short merges two letters into one
+  (**GE** — `--. .` — becomes `--..` = **Z**), and a stretched in-character gap
+  splits one letter into two (**SURE** arrives as **SUL**). Both readings are
+  made of entirely valid characters, so nothing looks wrong until you read the
+  word — which is precisely how an operator spots it. CW Studio re-reads each
+  finished word, reconsidering the gaps that sat closest to the decision
+  boundary and scoring the alternatives against an English and amateur-radio
+  vocabulary. It will also split a word that has run into the next one, such as
+  a greeting backed straight onto a callsign. Corrections appear in amber with
+  the original reading on hover, so the decoder never quietly guesses at you.
 - **Interference tolerance** — brief dropouts inside a mark are statistically
   detected and spliced out, so QSB flutter and static crashes don't chop dashes
   into dots. Impulse noise is rejected without breaking character timing.
@@ -52,6 +58,8 @@ CW Studio is built around that reality.
 | **Speed** | Automatic tracking roughly 5–60+ WPM, with lock and min/max limits |
 | **Sources** | Microphone / line-in, audio files, or the built-in practice generator |
 | **Rig control** | Click a signal and the transceiver retunes so it lands on your TX pitch (VFO or RIT) |
+| **Compact view** | Shrink to a small window showing only the decoded text and speed — for keeping copy in view while running a contest — and expand back |
+| **Themes** | Dark and light interfaces, switchable from the header and shared across every window |
 | **Output** | Copy or save the received text; all settings persist automatically |
 
 ### Morse Keyer
@@ -74,7 +82,7 @@ CW Studio is built around that reality.
 
 ### Windows installer (recommended)
 
-Download **`CWStudio-1.0.4-x64.msi`** from the
+Download **`CWStudio-1.0.5-x64.msi`** from the
 [latest release](https://github.com/requirementXYZ/CWStudio/releases) and run it.
 Everything is self-contained — no Python or other prerequisites.
 
@@ -96,11 +104,11 @@ Everything is self-contained — no Python or other prerequisites.
 > published here:
 >
 > ```powershell
-> Get-FileHash CWStudio-1.0.4-x64.msi -Algorithm SHA256
+> Get-FileHash CWStudio-1.0.5-x64.msi -Algorithm SHA256
 > ```
 >
-> Expected SHA-256 for 1.0.4:
-> `5688b14322bd60aceee7770975bff8e7cc546b49ea3e95e4cb45c9c89f66ebd1`
+> Expected SHA-256 for 1.0.5:
+> `30dd97b79fd0a0dc9d1cb495b4594b279ca434d08a2d35400d3e43f0edcfea48`
 >
 > If you would rather run nothing unsigned at all, use
 > [Running from source](#running-from-source) below instead.
@@ -222,7 +230,7 @@ Requires [PyInstaller](https://pyinstaller.org/) and
 powershell -ExecutionPolicy Bypass -File installer/build.ps1
 ```
 
-This produces `build_out/CWStudio-1.0.4-x64.msi`.
+This produces `build_out/CWStudio-1.0.5-x64.msi`.
 
 ## Requirements
 

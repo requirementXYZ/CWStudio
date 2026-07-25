@@ -11,6 +11,17 @@
     --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
     --sans: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   }
+  body.light {
+    --bg: #eef1f6; --bg2: #ffffff; --panel: #ffffff; --border: #c7d2e0;
+    --text: #16202c; --text-dim: #55677d; --accent: #0b6f96; --accent2: #a05a00;
+  }
+  #btnTheme {
+    position: fixed; top: 14px; right: 16px;
+    background: var(--bg2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; padding: 5px 10px; font-size: 13px; cursor: pointer;
+    font-family: inherit;
+  }
+  #btnTheme:hover { border-color: var(--accent); color: var(--accent); }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body {
@@ -54,6 +65,8 @@
 </style>
 </head>
 <body>
+  <button id="btnTheme" title="Switch to the light theme">☀︎</button>
+
   <div class="logo">
     <span class="dit">●</span>─ CW Studio
     <span class="sub">a Morse code workstation in your browser</span>
@@ -92,6 +105,7 @@
     <span>Closes itself: the service exits shortly after all tabs are closed</span>
   </footer>
 
+<script src="theme.js?v=1"></script>
 <script>
   // keep the local service alive while this page is open
   setInterval(() => fetch('/heartbeat').catch(() => {}), 5000);

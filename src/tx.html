@@ -19,7 +19,29 @@
     --bad: #f87171;
     --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
     --sans: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    --txtext: #e8f0dc;
+    --toggle-bg: #4a3410;
   }
+  /* ---------- light (day) theme ---------- */
+  body.light {
+    --bg: #eef1f6;
+    --bg2: #ffffff;
+    --bg3: #e4e9f1;
+    --panel: #ffffff;
+    --border: #c7d2e0;
+    --text: #16202c;
+    --text-dim: #55677d;
+    --accent: #9a5600;
+    --accent2: #0b6f96;
+    --good: #14713a;
+    --bad: #b3261e;
+    --txtext: #14240c;
+    --toggle-bg: #ffe6c2;
+  }
+  body.light ::-webkit-scrollbar-thumb { background: #b9c6d6; }
+  body.light button.primary { color: #fff; }
+  body.light button.danger { background: #c33b31; border-color: #b3261e; color: #fff; }
+  body.light .pad:active, body.light .pad.on { background: #ffe6c2; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; overflow: hidden; }
@@ -56,7 +78,7 @@
   button.primary { background: var(--accent); border-color: var(--accent); color: #2e1c04; font-weight: 600; }
   button.primary:hover { background: #ffc677; }
   button.danger { background: #7f1d1d; border-color: #991b1b; }
-  button.toggled { background: #4a3410; border-color: var(--accent); color: var(--accent); }
+  button.toggled { background: var(--toggle-bg); border-color: var(--accent); color: var(--accent); }
   button.small { padding: 3px 8px; font-size: 12px; }
   main { grid-area: main; display: grid; grid-template-rows: 1fr auto auto; gap: 8px; padding: 8px; min-width: 0; min-height: 0; }
   .panel {
@@ -81,7 +103,7 @@
   }
   #txText .sent { color: var(--text-dim); }
   #txText .now { color: var(--accent); text-shadow: 0 0 10px rgba(255,180,84,.6); }
-  #txText .pend { color: #e8f0dc; }
+  #txText .pend { color: var(--txtext); }
   #txText .caret {
     display: inline-block; width: 10px; height: 1.1em;
     background: var(--accent); vertical-align: text-bottom;
@@ -154,6 +176,7 @@
     <div class="spacer"></div>
     <div class="badge">Speed <b id="hWpm">25</b> <span class="unit">WPM</span></div>
     <div class="badge" title="Effective character speed including Farnsworth spacing">Char <b id="hEff">25</b> <span class="unit">WPM</span></div>
+    <button id="btnTheme" class="small" title="Switch to the light theme">☀︎</button>
     <a class="navlink" href="/" target="cwstudio-home" style="color:var(--text-dim)" title="Back to the launch menu">⌂ Menu</a>
     <a class="navlink" href="/help.html" target="cwstudio-help" style="color:var(--text-dim)">? Guide</a>
     <a class="navlink" href="/rx.html" target="cwstudio-rx">⇄ Receiver</a>
@@ -330,6 +353,7 @@
     <span id="stMsg" style="margin-left:auto"></span>
   </div>
 </div>
-<script src="tx.js?v=4"></script>
+<script src="theme.js?v=1"></script>
+<script src="tx.js?v=5"></script>
 </body>
 </html>

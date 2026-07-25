@@ -24,9 +24,9 @@ const TEXT_TO_MORSE = (() => {
   return m;
 })();
 
-// ------------------------------------------------- tiny language prior
-// English letter ranking + common English/ham-radio bigrams. Used only to
-// score candidates when repairing a symbol that failed to decode.
+// ------------------------------------------------- language prior
+// English letter ranking + common English/ham-radio bigrams. Used to score
+// candidates when repairing a symbol, and when re-reading a whole word.
 const LETTER_RANK = 'ETAOINSRHLDCUMFWGPYBVKXJQZ';
 const COMMON_BIGRAMS = new Set(('TH,HE,IN,ER,AN,RE,ON,AT,EN,ND,TI,ES,OR,TE,OF,ED,' +
   'IS,IT,AL,AR,ST,TO,NT,NG,SE,HA,AS,OU,IO,LE,VE,CO,ME,DE,HI,RI,RO,IC,NE,EA,RA,CE,' +
@@ -38,6 +38,63 @@ function langScore(prev, ch) {
   const r = LETTER_RANK.indexOf(c);
   if (r >= 0) return 0.65 * (1 - r / LETTER_RANK.length);
   return 0.15;
+}
+
+// Words and abbreviations that turn up constantly on the air. An operator
+// reading through sloppy spacing is really doing this: recognising the word
+// despite the timing. Short greetings (GE, GA, GM) are in here because they
+// are the most fragile of all — "GE" is `--. .`, which merges into `--..` = Z
+// at the slightest squeeze, and often runs straight into the other station's
+// callsign.
+const HAM_WORDS = new Set(('CQ,DE,TU,TNX,TKS,QTH,QSL,QRZ,QRM,QRN,QSB,QSY,QRP,QRT,' +
+  'QRS,QRQ,QSO,QRL,RST,UR,URS,RIG,ANT,PWR,WX,HR,HW,OM,YL,XYL,GM,GA,GE,GN,BTU,ES,' +
+  'PSE,DX,FB,RPT,AGN,ABT,WL,WUD,CUD,SRI,HPE,CUL,GL,GB,BCNU,VY,NR,MNI,GUD,TEST,' +
+  'MORNING,AFTERNOON,EVENING,NIGHT,GOOD,NAME,THE,AND,YOU,ARE,FOR,WITH,HERE,THIS,' +
+  'THAT,HAVE,FROM,NICE,COPY,SIGNAL,SIGS,BAND,ANTENNA,POWER,WATTS,RADIO,STATION,' +
+  'WEATHER,TEMP,RAIN,SUN,CLOUDY,WINDY,COLD,WARM,HOT,K,KN,AR,SK,BK,R,OK,IS,IN,IT,' +
+  'TO,OF,MY,AT,ON,AS,BE,SO,WE,73,88,' +
+  // ragchew vocabulary — "SURE" is another fragile one: its R and E merge
+  // into `.-..` = L, so it arrives as "SUL"
+  'SURE,ALSO,WELL,VERY,MUCH,BEEN,WILL,WORK,TIME,YEAR,YEARS,DAY,DAYS,BACK,WEEK,' +
+  'FIRST,LAST,NEW,OLD,BIG,SMALL,LOW,HIGH,SOLID,LOUD,WEAK,STRONG,NOISE,LOCAL,' +
+  'THANKS,PLEASE,AGAIN,ABOUT,LOOK,LIKE,WHEN,WHAT,YOUR,OUR,ALL,NOT,BUT,CAN,GET,' +
+  'HAM,HOME,LAND,CITY,TOWN,NORTH,SOUTH,EAST,WEST,MILES,KM,SEND,SENT,HEAR,HEARD,' +
+  'CALL,CALLING,AGE,JOB,SKED,LOOP,DIPOLE,VERT,BEAM,YAGI,WIRE,TUBE,VALVE,KEY,' +
+  'PADDLE,BUG,STRAIGHT,RCVR,XCVR,XMTR,WATT,FT,MTR,MTRS,VOLTS,AMP,SOLAR,FLARE').split(','));
+
+// Proper callsign shape: prefix, then a digit, then a short suffix. Kept
+// strict so that a greeting run together with a call ("GEM0ABC") is not
+// mistaken for a legitimate callsign and left alone.
+const CALL_RE = /^([A-Z]{1,2}|[0-9][A-Z]|[A-Z][0-9])[0-9][A-Z]{1,4}$/;
+
+// Find the natural dividing line between "gap inside a character" and "gap
+// between characters" from one word's own gaps. An operator judges spacing
+// relative to the surrounding sending rather than against a fixed rule, which
+// is why compressed sending still reads correctly to the ear: the gaps stay
+// in proportion even when they are all short.
+function wordGapBoundary(gaps) {
+  if (gaps.length < 3) return null;
+  const s = [...gaps].sort((a, b) => a - b);
+  let bi = -1, br = 1.55;                    // need a clear step, not a drift
+  for (let i = 0; i < s.length - 1; i++) {
+    const r = s[i + 1] / Math.max(s[i], 1);
+    if (r > br) { br = r; bi = i; }
+  }
+  return bi < 0 ? null : Math.sqrt(s[bi] * s[bi + 1]);
+}
+
+// How plausible is this run of characters as a single on-air "word"?
+function wordPlausibility(word) {
+  if (!word) return 0;
+  if (HAM_WORDS.has(word)) return 4;
+  if (/^(5NN|599|5N9|589|579|559|55N)$/.test(word)) return 3.5;
+  if (CALL_RE.test(word)) return 3;
+  if (/^[0-9]{1,4}$/.test(word)) return 2;
+  let s = 0;
+  for (let i = 0; i < word.length; i++) s += langScore(i ? word[i - 1] : ' ', word[i]);
+  s = (s / word.length) * 2;              // ~0 .. 2
+  if (word.length > 8) s -= 0.5;          // long unpronounceable runs are unlikely
+  return s;
 }
 
 // ---------------------------------------------------------------- utilities
@@ -71,6 +128,10 @@ class MorseDecoder {
     this.prevChar = ' ';        // language-model context for repair scoring
     this.spaceCarry = 0;        // gap time swallowed by a rejected noise chip
     this.lastGapMs = 0;
+    this.wordMarks = [];        // every mark of the word in progress …
+    this.wordGaps = [];         // … and the gaps between them, for re-reading
+    this.wordEmitted = [];      // what was actually shown for this word
+    this.onReviseWord = null;   // (chars, word) => void
   }
   // optimal decision boundaries sit at the geometric mean of the two clusters;
   // dot-derived fallbacks keep acquisition fast before the gap clusters settle
@@ -107,6 +168,7 @@ class MorseDecoder {
       this.updateSpeed();
     }
     this.symbolDurs.push(durMs);
+    this.wordMarks.push(durMs);
     this.charDone = false;
     this.wordDone = false;
   }
@@ -115,6 +177,8 @@ class MorseDecoder {
   onGap(rawMs) {
     const durMs = rawMs + this.spaceCarry;   // include time around noise chips
     this.lastGapMs = durMs;
+    // gaps *within* the current word, paired with wordMarks for re-reading
+    if (this.wordMarks.length) this.wordGaps.push(durMs);
     if (durMs > 8 && durMs < 2000) {
       this.gaps.push(durMs);
       if (this.gaps.length > 12) this.gaps.shift();
@@ -197,6 +261,7 @@ class MorseDecoder {
     }
     if (!this.wordDone && durMs > this.wordGapThr) {
       this.wordDone = true;
+      this.finishWord();
       // suppress word spaces until the speed estimate has data behind it
       if (this.marks.length >= 3 || this.locked) {
         this.onChar(' ', null, false);
@@ -218,14 +283,24 @@ class MorseDecoder {
     const B = this.markBoundary;
     const code = durs.map(d => d < B ? '.' : '-').join('');
     const ch = MORSE[code];
-    if (ch) { this.prevChar = ch; this.onChar(ch, code, false); return; }
+    if (ch) {
+      this.prevChar = ch;
+      this.wordEmitted.push(ch);
+      this.onChar(ch, code, false);
+      return;
+    }
     if (this.repair) {
       const fixed = this.tryRepair(durs, gaps, B);
       if (fixed) {
-        for (const [c, cd] of fixed) { this.prevChar = c; this.onChar(c, cd, true); }
+        for (const [c, cd] of fixed) {
+          this.prevChar = c;
+          this.wordEmitted.push(c);
+          this.onChar(c, cd, true);
+        }
         return;
       }
     }
+    this.wordEmitted.push(null);
     this.onChar(null, code, false);   // unknown → shown as {code}
     this.prevChar = ' ';
   }
@@ -277,12 +352,117 @@ class MorseDecoder {
     return best ? best.out : null;
   }
 
+  // Cut a word's marks into characters. `cuts[i] === true` means a character
+  // boundary follows mark i.
+  segmentWord(marks, cuts) {
+    const B = this.markBoundary;
+    const chars = [], codes = [];
+    let cur = '';
+    for (let i = 0; i < marks.length; i++) {
+      cur += marks[i] < B ? '.' : '-';
+      if (i === marks.length - 1 || cuts[i]) {
+        codes.push(cur);
+        chars.push(MORSE[cur] === undefined ? null : MORSE[cur]);
+        cur = '';
+      }
+    }
+    return { chars, codes };
+  }
+
+  // Re-read the word that just finished.
+  //
+  // Sending is rarely metronomic: a gap that should say "new character" comes
+  // out slightly short and two letters merge (`--.` + `.` = GE becomes `--..`
+  // = Z), or an in-character gap stretches and one letter splits into two.
+  // Both readings are made of perfectly valid characters, so nothing looks
+  // wrong at the character level — an operator only catches it because the
+  // word doesn't make sense. That is exactly what this does: reconsider the
+  // gaps that were closest to the decision boundary and see whether a
+  // different cut reads better as a word.
+  finishWord() {
+    const marks = this.wordMarks, gaps = this.wordGaps, shown = this.wordEmitted;
+    this.wordMarks = []; this.wordGaps = []; this.wordEmitted = [];
+    if (!this.repair || !this.onReviseWord) return;
+    if (marks.length < 2 || gaps.length !== marks.length - 1) return;
+    if (marks.length > 28) return;            // long run — don't second-guess
+
+    // what the operator is actually looking at right now
+    const baseBad = shown.filter(c => c === null).length;
+    const baseWord = shown.map(c => c === null ? '' : c).join('');
+    // a word that already reads as known text is strong evidence — leave it
+    if (!baseBad && (HAM_WORDS.has(baseWord) || CALL_RE.test(baseWord))) return;
+    const baseScore = baseBad ? -2.5 * baseBad : wordPlausibility(baseWord);
+
+    // Two ways of drawing the character boundaries: the running threshold, and
+    // the proportions of this word alone. The second is what rescues sending
+    // whose spacing is uniformly tight or loose, because the threshold will
+    // have quietly adapted to the wrong side of it.
+    const thr = this.charGapThr;
+    const starts = [{ cuts: gaps.map(g => g >= thr), cost: 0, ref: thr }];
+    const wb = wordGapBoundary(gaps);
+    if (wb && Math.abs(Math.log(wb / thr)) > 0.08) {
+      starts.push({ cuts: gaps.map(g => g >= wb), cost: 0.3, ref: wb });
+    }
+
+    let best = null;
+    const consider = (score, chars, word) => {
+      if (!best || score > best.score) best = { score, chars, word };
+    };
+
+    for (const start of starts) {
+      // the reading itself, plus small adjustments to its least certain gaps
+      const shaky = gaps
+        .map((g, i) => ({ i, amb: Math.abs(Math.log(g / start.ref)) }))
+        .filter(o => o.amb < 0.85)
+        .sort((a, b) => a.amb - b.amb)
+        .slice(0, 4);
+      const combos = [[]];
+      for (let a = 0; a < shaky.length; a++) {
+        combos.push([shaky[a]]);
+        for (let b = a + 1; b < shaky.length; b++) combos.push([shaky[a], shaky[b]]);
+      }
+      for (const combo of combos) {
+        const cuts = start.cuts.slice();
+        let cost = start.cost;
+        for (const c of combo) { cuts[c.i] = !cuts[c.i]; cost += 0.6 + c.amb; }
+        const seg = this.segmentWord(marks, cuts);
+        if (seg.chars.some(c => c === null)) continue;  // never revise into gibberish
+        const word = seg.chars.join('');
+        consider(wordPlausibility(word) - cost, seg.chars, word);
+
+        // Two words run together — a greeting backed straight onto a callsign,
+        // say. Try breaking at each roomy gap and score the halves.
+        if (word.length > 2) {
+          let at = 0;
+          for (let i = 0; i < cuts.length; i++) {
+            if (!cuts[i]) continue;
+            at++;
+            if (gaps[i] < start.ref * 1.3) continue;
+            const L = seg.chars.slice(0, at).join('');
+            const R = seg.chars.slice(at).join('');
+            const known = (w) => HAM_WORDS.has(w) || CALL_RE.test(w);
+            if (!L || !R || !known(L) || !known(R)) continue;
+            const s = (wordPlausibility(L) + wordPlausibility(R)) / 2 + 1
+                      - cost - 0.6;
+            consider(s, [...L.split(''), ' ', ...R.split('')], L + ' ' + R);
+          }
+        }
+      }
+    }
+
+    if (best && best.word !== baseWord && best.score > baseScore + 0.75) {
+      this.onReviseWord(best.chars, best.word);
+      this.prevChar = best.word[best.word.length - 1] || ' ';
+    }
+  }
+
   reset() {
     this.symbolDurs = []; this.symbolGaps = [];
     this.charDone = true; this.wordDone = true;
     this.marks.length = 0; this.gaps.length = 0;
     this.prevChar = ' ';
     this.spaceCarry = 0; this.lastGapMs = 0;
+    this.wordMarks = []; this.wordGaps = []; this.wordEmitted = [];
   }
 }
 
@@ -411,11 +591,39 @@ const App = {
          contest: false, contestTimers: [], active: new Set() },
   multi: { enabled: false, chans: [], max: 4 },
   charCount: 0,
+  wordNodes: [],
 };
 
 App.decoder = new MorseDecoder(appendChar);
 App.detector = new KeyingDetector(App.decoder);
 App.decoder.onLongSilence = () => { if (App.autoGtm && App.running) goToMax(); };
+
+// A word has been re-read as something more plausible — swap it in place. The
+// text stays live as it decodes and then visibly corrects itself, the way an
+// operator revises a word once the rest of it arrives.
+App.decoder.onReviseWord = (chars, word) => {
+  const nodes = App.wordNodes;
+  if (!nodes.length) return;
+  const rx = $('rxText');
+  const cursor = rx.querySelector('.cursor');
+  const was = nodes.map(n => n.textContent).join('');
+  nodes.forEach(n => { try { n.remove(); } catch {} });
+  App.wordNodes = [];
+  for (const c of chars) {
+    let node;
+    if (c === ' ') {
+      node = document.createTextNode(' ');
+    } else {
+      node = document.createElement('span');
+      node.className = 'fix';
+      node.title = 'read as "' + was + '" — corrected from the spacing';
+      node.textContent = c;
+    }
+    rx.insertBefore(node, cursor);
+    App.wordNodes.push(node);
+  }
+  rx.scrollTop = rx.scrollHeight;
+};
 
 // expose for testing/automation
 window.__cw = App;
@@ -1013,6 +1221,10 @@ function appendChar(ch, code, repaired) {
     node = document.createTextNode(ch);
   }
   rx.insertBefore(node, cursor);
+  // remember the nodes of the word in progress, so it can be re-read once the
+  // word ends and corrected in place
+  if (ch === ' ') App.wordNodes = [];
+  else App.wordNodes.push(node);
   App.charCount++;
   // trim very long buffers
   if (App.charCount > 20000) {
@@ -1036,12 +1248,8 @@ const wfCtx = wfCv.getContext('2d');
 const rulerCtx = rulerCv.getContext('2d');
 const scopeCtx = scopeCv.getContext('2d');
 
-// waterfall colormap
-const CMAP = (() => {
-  const stops = [
-    [0, 8, 24], [8, 24, 68], [16, 64, 130], [18, 130, 180],
-    [60, 200, 190], [180, 230, 120], [255, 220, 80], [255, 255, 230]
-  ];
+// waterfall colormaps — one that reads well on a dark screen, one on a light
+function buildCmap(stops) {
   const lut = new Uint8Array(256 * 3);
   for (let i = 0; i < 256; i++) {
     const p = i / 255 * (stops.length - 1);
@@ -1051,7 +1259,41 @@ const CMAP = (() => {
       lut[i * 3 + c] = Math.round(stops[s][c] * (1 - f) + stops[s + 1][c] * f);
   }
   return lut;
-})();
+}
+const CMAP_DARK = buildCmap([
+  [0, 8, 24], [8, 24, 68], [16, 64, 130], [18, 130, 180],
+  [60, 200, 190], [180, 230, 120], [255, 220, 80], [255, 255, 230]
+]);
+const CMAP_LIGHT = buildCmap([
+  [246, 249, 253], [206, 224, 240], [150, 196, 224], [86, 160, 200],
+  [40, 140, 150], [120, 170, 60], [220, 150, 20], [150, 40, 10]
+]);
+let CMAP = CMAP_DARK;
+
+// canvas colours follow the theme, read from the stylesheet so there is a
+// single source of truth for both
+let CV = {};
+function readThemeColors() {
+  const cs = getComputedStyle(document.body);
+  const v = (n, fallback) => (cs.getPropertyValue(n).trim() || fallback);
+  CV = {
+    bg: v('--cv-bg', '#0a0f18'),
+    rulerBg: v('--cv-rulerbg', '#10161f'),
+    tick: v('--cv-tick', '#3a465a'),
+    dim: v('--text-dim', '#8494ab'),
+    accent: v('--accent', '#35c3f0'),
+    accent2: v('--accent2', '#ffb454'),
+    scope: v('--cv-scope', '#7dd3a8'),
+    bad: v('--bad', '#f87171'),
+  };
+  CMAP = document.body.classList.contains('light') ? CMAP_LIGHT : CMAP_DARK;
+}
+readThemeColors();
+window.addEventListener('themechange', () => {
+  readThemeColors();
+  drawRuler();
+  if (App.analyser) { drawSpectrum(); drawScope(); }
+});
 
 function sizeCanvases() {
   const dpr = window.devicePixelRatio || 1;
@@ -1087,7 +1329,7 @@ function xToFreq(x, w) {
 
 function drawSpectrum() {
   const w = specCv.width, h = specCv.height;
-  specCtx.fillStyle = '#0a0f18';
+  specCtx.fillStyle = CV.bg;
   specCtx.fillRect(0, 0, w, h);
   if (!App.analyser) return;
 
@@ -1096,7 +1338,7 @@ function drawSpectrum() {
   const [lo, hi] = viewRange();
 
   specCtx.beginPath();
-  specCtx.strokeStyle = '#35c3f0';
+  specCtx.strokeStyle = CV.accent;
   specCtx.lineWidth = Math.max(1, w / 1200);
   for (let x = 0; x < w; x++) {
     const f = lo + x / w * (hi - lo);
@@ -1142,14 +1384,14 @@ function drawWaterfall() {
 
 function drawRuler() {
   const w = rulerCv.width, h = rulerCv.height;
-  rulerCtx.fillStyle = '#10161f';
+  rulerCtx.fillStyle = CV.rulerBg;
   rulerCtx.fillRect(0, 0, w, h);
   const [lo, hi] = viewRange();
   const span = hi - lo;
   const step = span > 2000 ? 500 : span > 900 ? 250 : 100;
   const minor = step / 5;
-  rulerCtx.fillStyle = '#8494ab';
-  rulerCtx.strokeStyle = '#3a465a';
+  rulerCtx.fillStyle = CV.dim;
+  rulerCtx.strokeStyle = CV.tick;
   rulerCtx.font = `${Math.round(10 * (window.devicePixelRatio || 1))}px sans-serif`;
   rulerCtx.textAlign = 'center';
   for (let f = Math.ceil(lo / minor) * minor; f <= hi; f += minor) {
@@ -1165,7 +1407,7 @@ function drawRuler() {
 
 function drawScope() {
   const w = scopeCv.width, h = scopeCv.height;
-  scopeCtx.fillStyle = '#0a0f18';
+  scopeCtx.fillStyle = CV.bg;
   scopeCtx.fillRect(0, 0, w, h);
   const det = App.detector;
   const ring = App.envRing, n = ring.length;
@@ -1173,7 +1415,7 @@ function drawScope() {
 
   // envelope trace
   scopeCtx.beginPath();
-  scopeCtx.strokeStyle = '#7dd3a8';
+  scopeCtx.strokeStyle = CV.scope;
   scopeCtx.lineWidth = Math.max(1, w / 1400);
   for (let x = 0; x < w; x++) {
     const idx = (App.envRingPos + Math.floor(x / w * n)) % n;
@@ -1185,7 +1427,7 @@ function drawScope() {
 
   // threshold line
   const ty = h - clamp(det.thr / scale, 0, 1) * (h - 6) - 3;
-  scopeCtx.strokeStyle = det.auto ? '#ffb454' : '#f87171';
+  scopeCtx.strokeStyle = det.auto ? CV.accent2 : CV.bad;
   scopeCtx.setLineDash([6, 4]);
   scopeCtx.beginPath();
   scopeCtx.moveTo(0, ty); scopeCtx.lineTo(w, ty);
@@ -1194,7 +1436,7 @@ function drawScope() {
 
   // noise floor line
   const ny = h - clamp(det.noise / scale, 0, 1) * (h - 6) - 3;
-  scopeCtx.strokeStyle = 'rgba(132,148,171,.45)';
+  scopeCtx.strokeStyle = CV.dim + '80';
   scopeCtx.beginPath();
   scopeCtx.moveTo(0, ny); scopeCtx.lineTo(w, ny);
   scopeCtx.stroke();

@@ -4,7 +4,7 @@
 
   <Package Name="CW Studio"
            Manufacturer="CW Studio"
-           Version="1.0.4"
+           Version="1.0.5"
            UpgradeCode="ABA34F69-818C-453B-9876-C3855CF438E0"
            Scope="perMachine"
            Compressed="yes">
@@ -72,6 +72,9 @@
       </Component>
       <Component Id="c_txjs">
         <File Id="f_txjs" Source="payload\tx.js" KeyPath="yes" />
+      </Component>
+      <Component Id="c_theme">
+        <File Id="f_theme" Source="payload\theme.js" KeyPath="yes" />
       </Component>
       <Component Id="c_worklet">
         <File Id="f_worklet" Source="payload\dsp-worklet.js" KeyPath="yes" />

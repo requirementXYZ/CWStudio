@@ -11,6 +11,20 @@
     --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
     --sans: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   }
+  body.light {
+    --bg: #eef1f6; --bg2: #ffffff; --panel: #ffffff; --border: #c7d2e0;
+    --text: #16202c; --text-dim: #55677d; --accent: #0b6f96; --accent2: #a05a00;
+  }
+  body.light code, body.light kbd { background: #eef2f8; }
+  body.light section p, body.light section li { color: #2b3a4c; }
+  body.light .tag.rx { background: #d3ecf7; }
+  body.light .tag.tx { background: #ffe6c2; }
+  #btnTheme {
+    background: var(--bg2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; padding: 4px 9px; font-size: 13px; cursor: pointer;
+    font-family: inherit;
+  }
+  #btnTheme:hover { border-color: var(--accent); color: var(--accent); }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14.5px; line-height: 1.65; }
   header {
@@ -58,6 +72,7 @@
 <header>
   <div class="logo"><span class="dit">●</span>─ CW Studio<sub>user guide</sub></div>
   <div class="spacer"></div>
+  <button id="btnTheme" title="Switch to the light theme">☀︎</button>
   <a href="/rx.html" target="cwstudio-rx">⇄ Open Decoder</a>
   <a class="k" href="/tx.html" target="cwstudio-tx">⇄ Open Keyer</a>
 </header>
@@ -95,6 +110,7 @@
     <p>You never need to worry about something running in the background: each page pings the local service every few seconds, and <b>when the last CW Studio tab closes, the service shuts itself down</b> about 90 seconds later. The tray menu always shows the true state.</p>
     <p class="dim">Manual alternative: run <code>python cwstudio/server.py</code> and open <code>http://localhost:8321</code>. Add <code>--stay</code> to disable the auto-shutdown. The service listens on 127.0.0.1 only — nothing is exposed to your network.</p>
     <p>On each page, press <b>▶ Start</b> / <b>▶ Power</b> once after opening — browsers require one click before audio may run.</p>
+    <p><b>Day and night themes.</b> The <b>☀︎ / ☾︎</b> button in the header switches between the dark and light interface. Dark is the default; your choice is remembered and applies to every CW Studio window, including ones already open. The waterfall and envelope displays switch palettes to suit, so signals stay readable either way.</p>
   </section>
 
   <section id="rx-source">
@@ -155,7 +171,7 @@
       <li><b>Envelope smoothing</b> — Fast responds to 50+ wpm keying; Slow suppresses more noise at low speeds. Medium suits most signals.</li>
       <li><b>AFC range</b> — how far AFC may follow a drifting signal from where you clicked.</li>
       <li><b>Fist adaptation</b> — the decoder measures each operator's actual dot:dash ratio and spacing rather than assuming textbook 1:3 timing (the measured weight shows in the status bar, e.g. <code>1:2.6</code>). Turn off to force strict timing.</li>
-      <li><b>Error correction</b> — repairs undecodable characters by re-examining the most timing-marginal elements and scoring candidates with an English + ham-radio language model. Repaired characters show in amber.</li>
+      <li><b>Error correction</b> — repairs garbled copy in two stages. A character that decodes to nothing has its most timing-marginal elements reconsidered. Then, when a word finishes, the whole word is re-read: sending is rarely metronomic, and a character gap that comes out slightly short merges two letters into one (<b>GE</b>, <code>--. .</code>, becomes <code>--..</code> = <b>Z</b>), while a stretched in-character gap splits one letter into two. Both readings are made of perfectly valid characters, so only the word gives it away — which is exactly how an operator catches it. Candidate readings are scored against an English and amateur-radio vocabulary, and a word that has run into the next one (a greeting backed onto a callsign, say) can be split apart again. Corrected words show in amber; hover to see what was originally received.</li>
     </ul>
   </section>
 
@@ -273,5 +289,6 @@
   </section>
 </main>
 </div>
+<script src="theme.js?v=1"></script>
 </body>
 </html>
