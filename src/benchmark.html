@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CW Studio — Decoder Accuracy Benchmark</title>
+<style>
+  :root {
+    --bg: #0d1117; --bg2: #161b22; --panel: #131a24; --border: #2a3444;
+    --text: #dde5f0; --text-dim: #8494ab; --accent: #35c3f0; --accent2: #ffb454;
+    --good: #4ade80; --bad: #f87171;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  }
+  body.light {
+    --bg: #eef1f6; --bg2: #ffffff; --panel: #ffffff; --border: #c7d2e0;
+    --text: #16202c; --text-dim: #55677d; --accent: #0b6f96; --accent2: #a05a00;
+    --good: #14713a; --bad: #b3261e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; }
+  header {
+    display: flex; align-items: center; gap: 14px; padding: 12px 20px;
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+  }
+  .logo { font-weight: 700; font-size: 16px; }
+  .logo .dit { color: var(--accent); }
+  .logo sub { font-size: 10px; color: var(--text-dim); font-weight: 400; margin-left: 6px; }
+  header .spacer { flex: 1; }
+  button {
+    font-family: inherit; font-size: 13px; color: var(--text); background: #1c2330;
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer;
+  }
+  body.light button { background: #e4e9f1; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #04222e; font-weight: 600; }
+  body.light button.primary { color: #fff; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  .intro { color: var(--text-dim); line-height: 1.6; margin-bottom: 18px; }
+  .intro b { color: var(--text); }
+  #progress { height: 6px; background: var(--panel); border-radius: 3px; overflow: hidden; margin: 14px 0; }
+  #bar { height: 100%; width: 0%; background: var(--accent); transition: width .15s; }
+  #status { color: var(--text-dim); font-family: var(--mono); font-size: 12px; margin-bottom: 16px; }
+  .summary {
+    display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 20px;
+  }
+  .stat {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 18px; min-width: 175px;
+  }
+  .stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); }
+  .stat .v { font-size: 26px; font-family: var(--mono); margin-top: 4px; }
+  .stat .n { font-size: 11.5px; color: var(--text-dim); margin-top: 2px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-bottom: 24px; }
+  th, td { border: 1px solid var(--border); padding: 5px 9px; text-align: left; }
+  th { color: var(--text-dim); font-weight: 600; background: var(--panel); position: sticky; top: 0; }
+  td.num { font-family: var(--mono); text-align: right; }
+  .better { color: var(--good); }
+  .worse { color: var(--bad); }
+  .same { color: var(--text-dim); }
+  h2 { font-size: 15px; margin: 22px 0 10px; }
+  details { margin-bottom: 20px; }
+  summary { cursor: pointer; color: var(--text-dim); font-size: 13px; }
+  pre {
+    font-family: var(--mono); font-size: 11.5px; background: var(--panel); color: var(--text-dim);
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow-x: auto;
+    margin-top: 8px; line-height: 1.5; white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="dit">●</span>─ CW Studio<sub>decoder accuracy benchmark</sub></div>
+  <div class="spacer"></div>
+  <button id="btnTheme" title="Switch to the light theme">☀︎</button>
+  <a href="/rx.html" style="color:var(--accent);text-decoration:none;font-size:13px">⇄ Decoder</a>
+</header>
+
+<div class="wrap">
+  <p class="intro">
+    Decodes a corpus of synthetic transmissions through the real decoding core
+    (<code>decoder.js</code>) across a matrix of sending styles, speeds and band
+    conditions, and reports the <b>character error rate</b> — the proportion of
+    characters that would have to be inserted, deleted or changed to turn the
+    decode back into what was sent. Every condition is run twice, with error
+    correction <b>off</b> and <b>on</b>, so the effect of the correction stage is
+    measured rather than assumed. Lower is better; 0% is a perfect copy.
+  </p>
+
+  <button id="btnRun" class="primary">Run benchmark</button>
+  <div id="progress"><div id="bar"></div></div>
+  <div id="status">idle</div>
+
+  <div class="summary" id="summary"></div>
+  <div id="results"></div>
+</div>
+
+<script src="theme.js?v=1"></script>
+<script src="decoder.js?v=1"></script>
+<script>
+'use strict';
+
+// ---------------------------------------------------------------- corpus
+// Representative on-air traffic: calling, exchanges and ragchew.
+const CORPUS = [
+  'CQ CQ CQ DE M0ABC M0ABC M0ABC K',
+  'CQ TEST DE G4XYZ G4XYZ TEST',
+  'W1AW DE M0ABC UR RST 599 599 BK',
+  'TU 599 013 013 DE YO8NGV',
+  'GE OM TNX FOR CALL UR RST 579 IN LONDON',
+  'GA DE VK2ABC NAME IS JOHN JOHN HW CPY',
+  'SURE OM THE WX HERE IS COLD AND WINDY',
+  'MNI TNX FB QSO 73 ES GL DE 9A1AA SK',
+  'RIG IS 100 WATTS ANT IS DIPOLE AT 10 MTRS',
+  'QSL VIA BURO PSE QRZ DE EA5XY',
+];
+
+// ---------------------------------------------------------------- conditions
+const FISTS = [
+  { name: 'textbook',          o: {} },
+  { name: 'heavy fist',        o: { dashRatio: 3.7, weight: 0.2 } },
+  { name: 'light fist',        o: { dashRatio: 2.3, weight: -0.18 } },
+  { name: 'tight spacing',     o: { charGapU: 1.9 } },
+  { name: 'very tight spacing',o: { charGapU: 1.65 } },
+  { name: 'loose in-char',     o: { elemGapU: 1.7 } },
+  { name: 'rushed words',      o: { charGapU: 2.2, wordGapU: 4.5 } },
+];
+const BANDS = [
+  { name: 'clean',    o: {} },
+  { name: 'noisy',    o: { noiseAmp: 0.06 } },
+  { name: 'weak+QSB', o: { noiseAmp: 0.05, sigAmp: 0.38, qsb: true } },
+  { name: 'dropouts', o: { noiseAmp: 0.04, dropRate: 2.5, dropMs: 22 } },
+];
+const SPEEDS = [16, 24, 32];
+
+// ---------------------------------------------------------------- synthesis
+// Build an envelope for `text` under the given impairments and run it through
+// the real keying detector and decoder.
+function decodeWith(text, wpm, opts, repair) {
+  const { noiseAmp = 0.002, sigAmp = 0.5, qsb = false, dashRatio = 3, weight = 0,
+          elemGapU = 1, charGapU = 3, wordGapU = 7,
+          dropRate = 0, dropMs = 30, seed0 = 20260725 } = opts;
+  const dt = 0.6667, dot = 1200 / wpm, W = weight * dot;
+
+  let words = [''];
+  const dec = new MorseDecoder((ch, code) => {
+    if (ch === ' ') { words.push(''); return; }
+    words[words.length - 1] += (ch === null ? '?' : ch);
+  });
+  dec.repair = repair;
+  dec.onReviseWord = repair ? (chars, word) => { words[words.length - 1] = word; } : null;
+  const det = new KeyingDetector(dec);
+
+  let seed = seed0;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+
+  const seq = [[700, 0]];
+  for (const w of text.toUpperCase().split(/\s+/)) {
+    for (let ci = 0; ci < w.length; ci++) {
+      const code = TEXT_TO_MORSE[w[ci]];
+      if (!code) continue;
+      for (let ei = 0; ei < code.length; ei++) {
+        seq.push([(code[ei] === '.' ? dot : dot * dashRatio) + W, 1]);
+        if (ei < code.length - 1) seq.push([dot * elemGapU - W, 0]);
+      }
+      if (ci < w.length - 1) seq.push([dot * charGapU - W, 0]);
+    }
+    seq.push([dot * wordGapU - W, 0]);
+  }
+  seq.push([2500, 0]);
+
+  let env = 0, tMs = 0, dropUntil = -1;
+  for (const [dur, on] of seq) {
+    const n = Math.round(dur / dt);
+    for (let i = 0; i < n; i++) {
+      tMs += dt;
+      if (on && dropRate && rnd() < dropRate * dt / 1000) dropUntil = tMs + dropMs;
+      const fade = qsb ? 0.55 + 0.45 * Math.sin(2 * Math.PI * 0.11 * tMs / 1000) : 1;
+      const target = (on && tMs >= dropUntil) ? sigAmp * fade : 0;
+      env += (target - env) * 0.15;
+      det.feed(env + rnd() * noiseAmp, dt);
+    }
+  }
+  return words.join(' ').trim().replace(/\s+/g, ' ');
+}
+
+// ---------------------------------------------------------------- metric
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    const cur = new Array(n + 1);
+    cur[0] = i;
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1,
+                        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+const cer = (truth, got) => levenshtein(truth, got) / Math.max(truth.length, 1);
+
+// ---------------------------------------------------------------- runner
+// `$` and `clamp` already come from decoder.js — redeclaring them here would
+// be a duplicate global binding and stop this whole script from running.
+const pct = (x) => (x * 100).toFixed(1) + '%';
+
+function run() {
+  const cells = [];
+  for (const fist of FISTS)
+    for (const band of BANDS)
+      for (const wpm of SPEEDS)
+        cells.push({ fist, band, wpm });
+
+  const rows = [];
+  const samples = [];
+  let i = 0;
+  $('btnRun').disabled = true;
+  $('results').innerHTML = '';
+  $('summary').innerHTML = '';
+
+  const step = () => {
+    const t0 = performance.now();
+    // work in slices so the page stays responsive
+    while (i < cells.length && performance.now() - t0 < 60) {
+      const c = cells[i++];
+      const opts = { ...c.fist.o, ...c.band.o };
+      let offErr = 0, onErr = 0, total = 0;
+      for (const truth of CORPUS) {
+        const off = decodeWith(truth, c.wpm, opts, false);
+        const on  = decodeWith(truth, c.wpm, opts, true);
+        offErr += levenshtein(truth, off);
+        onErr  += levenshtein(truth, on);
+        total  += truth.length;
+        if (samples.length < 40 && off !== on) {
+          samples.push({ cond: `${c.fist.name} · ${c.band.name} · ${c.wpm} wpm`,
+                         truth, off, on });
+        }
+      }
+      rows.push({ ...c, off: offErr / total, on: onErr / total });
+    }
+    $('bar').style.width = (i / cells.length * 100) + '%';
+    $('status').textContent = `running… ${i} / ${cells.length} conditions`;
+    if (i < cells.length) { setTimeout(step, 0); return; }
+    report(rows, samples);
+  };
+  setTimeout(step, 0);
+}
+
+function report(rows, samples) {
+  $('status').textContent = `done — ${rows.length} conditions × ${CORPUS.length} transmissions, decoded twice each`;
+  $('btnRun').disabled = false;
+
+  const mean = (f) => rows.reduce((s, r) => s + f(r), 0) / rows.length;
+  const offAvg = mean(r => r.off), onAvg = mean(r => r.on);
+  const improved = rows.filter(r => r.on < r.off - 1e-9).length;
+  const worsened = rows.filter(r => r.on > r.off + 1e-9).length;
+  const rel = offAvg > 0 ? (offAvg - onAvg) / offAvg : 0;
+
+  $('summary').innerHTML = `
+    <div class="stat"><div class="k">Error rate — correction off</div>
+      <div class="v">${pct(offAvg)}</div><div class="n">mean across all conditions</div></div>
+    <div class="stat"><div class="k">Error rate — correction on</div>
+      <div class="v ${onAvg < offAvg ? 'better' : ''}">${pct(onAvg)}</div>
+      <div class="n">${rel >= 0 ? pct(rel) + ' fewer errors' : pct(-rel) + ' more errors'}</div></div>
+    <div class="stat"><div class="k">Conditions improved</div>
+      <div class="v better">${improved}</div><div class="n">of ${rows.length}</div></div>
+    <div class="stat"><div class="k">Conditions worsened</div>
+      <div class="v ${worsened ? 'worse' : 'same'}">${worsened}</div>
+      <div class="n">of ${rows.length}</div></div>`;
+
+  // by sending style
+  const group = (key) => {
+    const m = new Map();
+    for (const r of rows) {
+      const k = key(r);
+      if (!m.has(k)) m.set(k, { off: [], on: [] });
+      m.get(k).off.push(r.off); m.get(k).on.push(r.on);
+    }
+    const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
+    return [...m].map(([k, v]) => ({ k, off: avg(v.off), on: avg(v.on) }));
+  };
+  const tbl = (title, data, label) => {
+    let h = `<h2>${title}</h2><table><tr><th>${label}</th>` +
+            `<th style="text-align:right">Correction off</th>` +
+            `<th style="text-align:right">Correction on</th>` +
+            `<th style="text-align:right">Change</th></tr>`;
+    for (const d of data) {
+      const delta = d.off - d.on;
+      const cls = delta > 1e-9 ? 'better' : delta < -1e-9 ? 'worse' : 'same';
+      const sign = delta > 1e-9 ? '−' : delta < -1e-9 ? '+' : '';
+      h += `<tr><td>${d.k}</td><td class="num">${pct(d.off)}</td>` +
+           `<td class="num ${cls}">${pct(d.on)}</td>` +
+           `<td class="num ${cls}">${sign}${pct(Math.abs(delta))}</td></tr>`;
+    }
+    return h + '</table>';
+  };
+
+  let html = tbl('By sending style', group(r => r.fist.name), 'Sending style');
+  html += tbl('By band conditions', group(r => r.band.name), 'Conditions');
+  html += tbl('By speed', group(r => r.wpm + ' wpm'), 'Speed');
+
+  html += `<h2>Every condition</h2><table><tr><th>Sending style</th><th>Conditions</th>` +
+          `<th style="text-align:right">Speed</th><th style="text-align:right">Off</th>` +
+          `<th style="text-align:right">On</th></tr>`;
+  for (const r of [...rows].sort((a, b) => b.on - a.on)) {
+    const cls = r.on < r.off ? 'better' : r.on > r.off ? 'worse' : 'same';
+    html += `<tr><td>${r.fist.name}</td><td>${r.band.name}</td>` +
+            `<td class="num">${r.wpm}</td><td class="num">${pct(r.off)}</td>` +
+            `<td class="num ${cls}">${pct(r.on)}</td></tr>`;
+  }
+  html += '</table>';
+
+  if (samples.length) {
+    html += `<details open><summary>Where the correction changed the reading (first ${samples.length})</summary><pre>`;
+    for (const s of samples) {
+      html += `${s.cond}\n  sent : ${s.truth}\n  off  : ${s.off}\n  on   : ${s.on}\n\n`;
+    }
+    html += '</pre></details>';
+  }
+  $('results').innerHTML = html;
+}
+
+$('btnRun').addEventListener('click', run);
+
+// exposed so the matrix can also be driven from automation
+window.__bench = { CORPUS, FISTS, BANDS, SPEEDS, decodeWith, levenshtein, cer, run, report };
+
+// keep the local service alive while this page is open, like the other pages
+setInterval(() => fetch('/heartbeat').catch(() => {}), 5000);
+fetch('/heartbeat').catch(() => {});
+</script>
+</body>
+</html>

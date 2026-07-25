@@ -280,6 +280,47 @@
   ::-webkit-scrollbar-thumb { background: #2c3648; border-radius: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
 
+  /* ---------- first-run quick start ---------- */
+  .qs-backdrop {
+    position: fixed; inset: 0; z-index: 50; display: flex;
+    align-items: center; justify-content: center; padding: 20px;
+    background: rgba(0, 0, 0, .55); backdrop-filter: blur(2px);
+  }
+  .qs-backdrop[hidden] { display: none; }
+  .qs {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    width: 660px; max-width: 100%; max-height: 92vh; display: flex; flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .qs-head {
+    display: flex; align-items: center; gap: 10px; padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .qs-head h2 { font-size: 15px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); }
+  .qs-head .spacer { flex: 1; }
+  .qs-body { padding: 16px 20px; overflow-y: auto; line-height: 1.6; }
+  .qs-body h3 {
+    font-size: 13px; color: var(--accent); margin: 18px 0 7px;
+    letter-spacing: .3px;
+  }
+  .qs-body h3:first-child { margin-top: 0; }
+  .qs-body p, .qs-body li { color: var(--text-dim); margin-bottom: 7px; }
+  .qs-body b { color: var(--text); }
+  .qs-body ol, .qs-body ul { margin: 0 0 8px 20px; }
+  .qs-body li { padding-left: 2px; }
+  .qs-key { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; color: var(--text-dim); }
+  .qs-sw { width: 13px; height: 13px; border-radius: 3px; flex-shrink: 0; }
+  .qs-foot {
+    display: flex; align-items: center; gap: 12px; padding: 13px 20px;
+    border-top: 1px solid var(--border);
+  }
+  .qs-foot label { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-dim); cursor: pointer; }
+  .qs-foot .spacer { flex: 1; }
+  .qs code {
+    font-family: var(--mono); font-size: 12px; background: var(--bg3);
+    border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; color: var(--accent);
+  }
+
   /* ---------- compact view: just the decoded text ---------- */
   body.compact #app {
     grid-template-columns: 1fr;
@@ -308,6 +349,63 @@
 </style>
 </head>
 <body>
+
+<!-- first-run quick start -->
+<div id="quickstart" class="qs-backdrop" data-qs-key="cwstudio-qs-rx" hidden>
+  <div class="qs">
+    <div class="qs-head">
+      <h2>Morse Decoder — quick start</h2>
+      <span class="spacer"></span>
+      <button class="small" data-qs-close>✕ close</button>
+    </div>
+    <div class="qs-body">
+      <p><b>What is this?</b> CW Studio reads Morse code from your receiver's
+      audio and prints it as text. It also copes with real operators: sending
+      that is heavy, light or hurried, fading signals, and static.</p>
+
+      <h3>First five minutes</h3>
+      <ol>
+        <li><b>Try it with no radio.</b> The audio input is set to
+          <b>📡 Practice</b>. Press <b>▶ Start</b>, then <b>Send</b> in the
+          Practice generator — you will see it decode straight away.</li>
+        <li><b>Try a pileup.</b> Set the generator Mode to <b>Contest pileup</b>
+          and turn on <b>Multi-RX</b> to copy several stations at once.</li>
+        <li><b>Tune by clicking.</b> Signals appear as bright trails on the
+          waterfall. Click one to decode it; <b>AFC</b> then follows it if it
+          drifts.</li>
+        <li><b>Go live.</b> Choose <b>🎙 Sound card</b> and pick the sound card
+          your radio is connected to under <b>Device</b>. Watch the
+          <b>Input level</b> meter — if it reads <i>silent</i>, no audio is
+          arriving and nothing else will help.</li>
+        <li><b>Shrink it.</b> <b>▁ Compact</b> reduces CW Studio to a small
+          window showing just the text, to tuck in a corner while you operate.</li>
+      </ol>
+
+      <h3>Reading the text</h3>
+      <div class="qs-key"><span class="qs-sw" style="background:var(--rxtext)"></span>
+        Normal — decoded exactly as received</div>
+      <div class="qs-key"><span class="qs-sw" style="background:var(--accent2)"></span>
+        Amber — corrected from the sender's spacing; hover to see the original</div>
+      <div class="qs-key"><span class="qs-sw" style="background:var(--text-dim)"></span>
+        <code>{·−·}</code> — could not be read at all, shown as raw dots and dashes</div>
+
+      <h3>Panels</h3>
+      <p>Every panel has a small <b>ⓘ</b> icon — click it for what that panel
+      does and how to use it. <b>Audio input</b> is where sound comes in;
+      <b>Rig control</b> only moves the transceiver's dial and carries no
+      audio.</p>
+      <p>Want more detail? <a href="/help.html" target="cwstudio-help"
+        style="color:var(--accent)">Read the full user guide</a> — it covers
+        every control, connecting your station, and the decoding itself.</p>
+    </div>
+    <div class="qs-foot">
+      <label><input type="checkbox" id="qsHide"> don't show this on startup</label>
+      <span class="spacer"></span>
+      <button class="primary" data-qs-close>Got it — start decoding</button>
+    </div>
+  </div>
+</div>
+
 <div id="app">
   <header>
     <div class="logo"><span class="dit">●</span>─ CW Studio<sub>Morse decoder</sub></div>
@@ -588,6 +686,8 @@
   </div>
 </div>
 <script src="theme.js?v=1"></script>
-<script src="app.js?v=6"></script>
+<script src="quickstart.js?v=1"></script>
+<script src="decoder.js?v=2"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
