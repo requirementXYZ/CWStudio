@@ -199,6 +199,32 @@
       <li><b>Rig 1/2</b> — which OmniRig slot to control.</li>
     </ul>
     <p class="dim">Requires <code>pip install pywin32</code>. Status shows "not connected" if OmniRig isn't available; everything else still works.</p>
+
+    <h3 style="font-size:14px;margin:16px 0 8px;color:var(--accent)">Sharing the radio with other software</h3>
+    <p>OmniRig is built to serve several programs at once, so CW Studio can sit
+    alongside a cluster, logging or DX dashboard application (DX Command,
+    for example) and both can tune the radio. There is no need to give one of
+    them exclusive control. A few things are worth knowing:</p>
+    <ul>
+      <li><b>Tuning is last-action-wins, not a tug of war.</b> Each program only
+      moves the radio when you ask it to — clicking a spot in one, clicking the
+      waterfall in the other. They do not fight over the dial in between.</li>
+      <li><b>Give it a moment after retuning elsewhere.</b> CW Studio re-reads
+      the dial at the instant you click, so tuning from the other program is
+      picked up correctly. If the two are ever out of step, click again.</li>
+      <li><b>Pick one program for RIT.</b> If CW Studio is set to tune by
+      <b>RIT</b> and another program also uses RIT, the offsets stack up
+      confusingly. <b>RIT → 0</b> clears it.</li>
+      <li><b>Match the rig slot.</b> Both programs should be pointed at the same
+      OmniRig slot (<b>Rig 1</b> or <b>Rig 2</b>) for one radio — or at
+      different slots if you are running two.</li>
+      <li><b>AFC never touches the radio.</b> It only follows the signal within
+      the received audio, so it cannot interfere with another program.</li>
+      <li><b>Serial ports are the real clash.</b> A COM port can only be opened
+      by one program at a time. If another application holds the port your rig
+      uses for CAT, CW Studio cannot also use that same port for keying or for
+      a paddle — give each function its own port.</li>
+    </ul>
   </section>
 
   <section id="tx-transmission">

@@ -82,7 +82,7 @@ CW Studio is built around that reality.
 
 ### Windows installer (recommended)
 
-Download **`CWStudio-1.0.7-x64.msi`** from the
+Download **`CWStudio-1.0.8-x64.msi`** from the
 [latest release](https://github.com/requirementXYZ/CWStudio/releases) and run it.
 Everything is self-contained — no Python or other prerequisites.
 
@@ -104,11 +104,11 @@ Everything is self-contained — no Python or other prerequisites.
 > published here:
 >
 > ```powershell
-> Get-FileHash CWStudio-1.0.7-x64.msi -Algorithm SHA256
+> Get-FileHash CWStudio-1.0.8-x64.msi -Algorithm SHA256
 > ```
 >
-> Expected SHA-256 for 1.0.7:
-> `ae411e36e11f8b6d0f1b1b8360a55ab5de53ab56cdea7aab09eb7735ea396e56`
+> Expected SHA-256 for 1.0.8:
+> `8cfd8a5669582225b3f3b86c24fc9dc43aa35d8428c7042dd8e92d7b0e8e49ab`
 >
 > If you would rather run nothing unsigned at all, use
 > [Running from source](#running-from-source) below instead.
@@ -168,6 +168,15 @@ audio is actually arriving.
 
 **Rig control** — install [OmniRig](http://www.dxatlas.com/omnirig/) and CW Studio
 can retune your transceiver when you click a signal on the waterfall.
+
+**Running alongside other station software** — OmniRig serves several programs
+at once, so CW Studio can share the radio with a cluster, logging or DX
+dashboard application and *both* can tune it; tuning is last-action-wins rather
+than a tug of war, and CW Studio re-reads the dial at the moment you click so it
+never tunes from a stale frequency. Point both programs at the same OmniRig rig
+slot, and let only one of them use RIT. The real clash is serial ports, which
+only one program may open at a time — give CAT, keying and paddle input their
+own ports. See the user guide for the detail.
 
 **A real key or paddle** — wire it to a USB gamepad adapter (dit and dah on
 buttons 1 and 2), to a serial port's CTS and DSR input lines, or via a
@@ -231,7 +240,7 @@ Requires [PyInstaller](https://pyinstaller.org/) and
 powershell -ExecutionPolicy Bypass -File installer/build.ps1
 ```
 
-This produces `build_out/CWStudio-1.0.7-x64.msi`.
+This produces `build_out/CWStudio-1.0.8-x64.msi`.
 
 ## Requirements
 

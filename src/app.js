@@ -989,6 +989,16 @@ async function rigTuneTo(audioFreq) {
   const delta = Math.round((audioFreq - txPitch) * +$('selSideband').value);
   const rig = +$('selRig').value;
   const useRit = $('selTuneBy').value === 'rit';
+
+  // Read the dial fresh rather than trusting the once-a-second poll. Another
+  // program sharing OmniRig — a cluster or logging application — may have just
+  // moved the radio, and tuning from a stale frequency would land us in the
+  // wrong place.
+  try {
+    const st = await (await fetch('/rig/status?rig=' + rig)).json();
+    if (st.available && st.freq) Rig.freq = st.freq;
+  } catch { /* fall back to the polled value */ }
+
   if (!useRit && !Rig.freq) return false;
   try {
     const r = await fetch(useRit ? '/rig/rit' : '/rig/freq', {
