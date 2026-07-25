@@ -82,7 +82,7 @@ CW Studio is built around that reality.
 
 ### Windows installer (recommended)
 
-Download **`CWStudio-1.0.8-x64.msi`** from the
+Download **`CWStudio-1.0.9-x64.msi`** from the
 [latest release](https://github.com/requirementXYZ/CWStudio/releases) and run it.
 Everything is self-contained — no Python or other prerequisites.
 
@@ -104,11 +104,11 @@ Everything is self-contained — no Python or other prerequisites.
 > published here:
 >
 > ```powershell
-> Get-FileHash CWStudio-1.0.8-x64.msi -Algorithm SHA256
+> Get-FileHash CWStudio-1.0.9-x64.msi -Algorithm SHA256
 > ```
 >
-> Expected SHA-256 for 1.0.8:
-> `8cfd8a5669582225b3f3b86c24fc9dc43aa35d8428c7042dd8e92d7b0e8e49ab`
+> Expected SHA-256 for 1.0.9:
+> `2a79e1448f7cf11bb6dcd03ca393949955759ed9743d0b2cb42ef7c3684527ae`
 >
 > If you would rather run nothing unsigned at all, use
 > [Running from source](#running-from-source) below instead.
@@ -240,7 +240,7 @@ Requires [PyInstaller](https://pyinstaller.org/) and
 powershell -ExecutionPolicy Bypass -File installer/build.ps1
 ```
 
-This produces `build_out/CWStudio-1.0.8-x64.msi`.
+This produces `build_out/CWStudio-1.0.9-x64.msi`.
 
 ## Requirements
 
@@ -248,6 +248,41 @@ This produces `build_out/CWStudio-1.0.8-x64.msi`.
   keying, and window management)
 - A current Chromium-based browser — Edge or Chrome — for AudioWorklet support
 - A receiver and a sound card for live decoding; nothing extra for practice mode
+
+---
+
+## Licence and disclaimer
+
+CW Studio is released under the [MIT Licence](LICENSE). You may use, modify and
+redistribute it freely, and it comes with **no warranty of any kind**.
+
+**This software is provided as-is and is not supported.** There is no warranty
+that it will work correctly, decode accurately, or be fit for any particular
+purpose, and no undertaking to fix faults or answer questions. Use it at your
+own risk.
+
+**Amateur radio carries real risks, and managing them is your responsibility:**
+
+- **Transmitting requires an appropriate licence.** You alone are responsible
+  for operating within your licence conditions, national regulations and band
+  plans.
+- **CW Studio can key a transmitter** through a serial interface, and beacon
+  mode can transmit repeatedly without further input. A mis-wired interface,
+  a wrong setting or an unattended beacon may put a signal on the air when you
+  did not intend it. Check your configuration before connecting it to a radio,
+  and do not leave it transmitting unattended.
+- **Transmitters, amplifiers, antennas and feedlines can carry dangerous
+  voltages and RF energy.** Antenna work carries risks of falls and of contact
+  with power lines. Nothing in this software assesses or limits RF exposure.
+- **Decoded text may be wrong.** Never rely on it where accuracy matters — in
+  particular for emergency or safety-of-life traffic, or where there are legal
+  or financial consequences.
+
+To the fullest extent permitted by law, the authors and contributors accept no
+liability for any injury, loss, damage to equipment, interference caused, or
+breach of regulations arising from the use of this software.
+
+*This is not legal advice.*
 
 ---
 
