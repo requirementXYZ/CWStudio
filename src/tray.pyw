@@ -35,8 +35,40 @@ LOG = os.path.join(tempfile.gettempdir(), 'cwstudio-tray.log')
 FROZEN = getattr(sys, 'frozen', False)
 BASE = (os.path.dirname(sys.executable) if FROZEN
         else os.path.dirname(os.path.abspath(__file__)))
-URL = 'http://localhost:8321'
+PORT = 8321
+PORT_RANGE = 10
+PORT_FILE = os.path.join(os.environ.get('LOCALAPPDATA') or tempfile.gettempdir(),
+                         'CWStudio', 'port')
 ICON = os.path.join(BASE, 'cwstudio.ico')
+
+
+def _alive(port):
+    try:
+        urllib.request.urlopen('http://localhost:%d/heartbeat' % port, timeout=0.5)
+        return True
+    except Exception:
+        return False
+
+
+def base_url():
+    """The service prefers 8321 but steps up if something else holds it, so
+    look for a live instance rather than assuming."""
+    global PORT
+    if _alive(PORT):
+        return 'http://localhost:%d' % PORT
+    try:
+        with open(PORT_FILE) as f:
+            recorded = int(f.read().strip())
+        if recorded != PORT and _alive(recorded):
+            PORT = recorded
+            return 'http://localhost:%d' % PORT
+    except (OSError, ValueError):
+        pass
+    for p in range(8321, 8321 + PORT_RANGE):
+        if p != PORT and _alive(p):
+            PORT = p
+            break
+    return 'http://localhost:%d' % PORT
 
 WM_TRAY = win32con.WM_USER + 20
 ID_STATUS, ID_DECODER, ID_KEYER, ID_BOTH, ID_STARTSTOP, ID_EXIT = (
@@ -44,11 +76,10 @@ ID_STATUS, ID_DECODER, ID_KEYER, ID_BOTH, ID_STARTSTOP, ID_EXIT = (
 
 
 def server_running():
-    try:
-        urllib.request.urlopen(URL + '/heartbeat', timeout=0.7)
+    if _alive(PORT):
         return True
-    except Exception:
-        return False
+    base_url()          # re-discover in case the service moved to another port
+    return _alive(PORT)
 
 
 def start_server():
@@ -71,7 +102,7 @@ def start_server():
 def stop_server():
     try:
         urllib.request.urlopen(
-            urllib.request.Request(URL + '/shutdown', data=b'{}', method='POST'),
+            urllib.request.Request(base_url() + '/shutdown', data=b'{}', method='POST'),
             timeout=1.5)
     except Exception:
         pass
@@ -119,14 +150,14 @@ def _open_page(path, pos=None):
     start_server()
     browser = find_app_browser()
     if browser:
-        args = [browser, '--app=' + URL + path]
+        args = [browser, '--app=' + base_url() + path]
         if pos:
             x, y, w, h = pos
             args += ['--window-position=%d,%d' % (x, y),
                      '--window-size=%d,%d' % (w, h)]
         subprocess.Popen(args)
     else:
-        webbrowser.open(URL + path)
+        webbrowser.open(base_url() + path)
 
 
 def open_both_tiled():
@@ -140,7 +171,7 @@ def open_both_tiled():
         _open_page('/tx.html')
         try:
             urllib.request.urlopen(
-                urllib.request.Request(URL + '/tile', data=b'{}', method='POST'),
+                urllib.request.Request(base_url() + '/tile', data=b'{}', method='POST'),
                 timeout=2)
         except Exception:
             pass

@@ -82,7 +82,7 @@ CW Studio is built around that reality.
 
 ### Windows installer (recommended)
 
-Download **`CWStudio-1.0.6-x64.msi`** from the
+Download **`CWStudio-1.0.7-x64.msi`** from the
 [latest release](https://github.com/requirementXYZ/CWStudio/releases) and run it.
 Everything is self-contained — no Python or other prerequisites.
 
@@ -104,11 +104,11 @@ Everything is self-contained — no Python or other prerequisites.
 > published here:
 >
 > ```powershell
-> Get-FileHash CWStudio-1.0.6-x64.msi -Algorithm SHA256
+> Get-FileHash CWStudio-1.0.7-x64.msi -Algorithm SHA256
 > ```
 >
-> Expected SHA-256 for 1.0.6:
-> `a945bb51d9c05b99c1c56de0acea8d1d489e485c7423b0cd8bb6798870e050e2`
+> Expected SHA-256 for 1.0.7:
+> `ae411e36e11f8b6d0f1b1b8360a55ab5de53ab56cdea7aab09eb7735ea396e56`
 >
 > If you would rather run nothing unsigned at all, use
 > [Running from source](#running-from-source) below instead.
@@ -178,8 +178,9 @@ covered in the user guide.
 
 The pages send a heartbeat to the local service. **When the last CW Studio tab is
 closed, the service shuts itself down** about ninety seconds later — nothing is
-left running. The tray menu always shows the true state, and the service listens
-on `127.0.0.1` only, so nothing is exposed to your network.
+left running. The tray menu always shows the true state, and The service listens on `127.0.0.1` only, so nothing is exposed to your
+network. It prefers port 8321 and steps up to the next free port if another
+application already holds it, so it cannot be blocked by a clash.
 
 To keep it running headless, start the service with `--stay`.
 
@@ -230,7 +231,7 @@ Requires [PyInstaller](https://pyinstaller.org/) and
 powershell -ExecutionPolicy Bypass -File installer/build.ps1
 ```
 
-This produces `build_out/CWStudio-1.0.6-x64.msi`.
+This produces `build_out/CWStudio-1.0.7-x64.msi`.
 
 ## Requirements
 

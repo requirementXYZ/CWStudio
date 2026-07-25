@@ -26,6 +26,7 @@ import os
 import queue
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import webbrowser
@@ -33,7 +34,10 @@ from collections import deque
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
-PORT = 8321
+PORT = 8321          # preferred; the first free port from here is used
+PORT_RANGE = 10      # so another application on 8321 cannot stop CW Studio
+PORT_FILE = os.path.join(os.environ.get('LOCALAPPDATA') or tempfile.gettempdir(),
+                         'CWStudio', 'port')
 # when packaged, the web assets sit next to the executable
 ROOT = (os.path.dirname(sys.executable) if getattr(sys, 'frozen', False)
         else os.path.dirname(os.path.abspath(__file__)))
@@ -738,8 +742,32 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_error(404)
 
 
+def serve():
+    """Bind the first free port at or above the preferred one, so that another
+    application already holding 8321 cannot stop CW Studio from starting. The
+    chosen port is recorded for the tray launcher to find."""
+    global PORT
+    last = None
+    for candidate in range(PORT, PORT + PORT_RANGE):
+        try:
+            srv = ThreadingHTTPServer(('127.0.0.1', candidate), Handler)
+        except OSError as e:
+            last = e
+            continue
+        PORT = candidate
+        try:
+            os.makedirs(os.path.dirname(PORT_FILE), exist_ok=True)
+            with open(PORT_FILE, 'w') as f:
+                f.write(str(candidate))
+        except OSError:
+            pass
+        return srv
+    raise last
+
+
 if __name__ == '__main__':
     if '--stay' not in sys.argv:
         threading.Thread(target=_watchdog, daemon=True).start()
+    server = serve()
     print(f'CW Studio: http://localhost:{PORT}  (rx: /  keyer: /tx.html)', flush=True)
-    ThreadingHTTPServer(('127.0.0.1', PORT), Handler).serve_forever()
+    server.serve_forever()
